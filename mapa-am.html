@@ -335,6 +335,13 @@
               <p class="text-[11px] text-slate-500">A imagem é reduzida automaticamente (máx. 640 px).</p>
             </div>
           </div>
+          <div id="ai-box" class="hidden mt-2 p-3 rounded-xl bg-sky-500/5 border border-sky-500/30 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="ai-read-btn" onclick="readPhoto()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer disabled:opacity-50">✨ Ler foto e preencher</button>
+              <button type="button" id="ai-undo-btn" onclick="undoRead()" class="hidden px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Desfazer</button>
+            </div>
+            <p id="ai-status" class="text-[11px] text-slate-400">Lê a placa e preenche os campos vazios. Confira antes de salvar.</p>
+          </div>
         </div>
 
         <div>
@@ -427,6 +434,16 @@
     const FB_VERSION = '11.6.1';
     const FB_COLLECTION = 'mapa_am_items';
 
+    // Leitura da foto com IA (Gemini via Firebase AI Logic).
+    // Fica desligada até o AI Logic e o App Check estarem ativos no console.
+    // Enquanto isso, o botão "Ler foto" usa OCR no próprio aparelho.
+    const AI_CONFIG = {
+      enabled: false,
+      recaptchaSiteKey: '',              // chave do site reCAPTCHA v3 (App Check)
+      sdkVersion: '12.0.0',
+      models: ['gemini-3.8-flash', 'gemini-3.5-flash-lite']
+    };
+
     const STORAGE_KEY = 'mapa_am_sap_items_v1';   // mesma chave da versão anterior: nada se perde
     const FB_KEY = 'mapa_am_firebase_cfg_v1';
 
@@ -453,6 +470,10 @@
     let selectedDiscipline = 'ALL';
     let onlyPending = false;
     let currentPhotoBase64 = '';
+    let readPhotoSrc = '';
+    let readUndo = null;
+    let aiModelPromise = null;
+    let tesseractPromise = null;
     let db = null, cloud = false, unsubscribe = null;
 
     // =========================================================================
@@ -978,6 +999,9 @@
       document.getElementById('item-photo-input').value = ''; document.getElementById('item-photo-camera').value = '';
       updatePhotoPreview('');
       document.getElementById('am-hint').classList.add('hidden');
+      readPhotoSrc = ''; readUndo = null;
+      document.getElementById('ai-undo-btn').classList.add('hidden');
+      document.getElementById('ai-status').textContent = 'Lê a placa e preenche os campos vazios. Confira antes de salvar.';
       const title = document.getElementById('modal-title');
       const item = itemId ? items.find(i => i.id === itemId) : null;
 
@@ -1038,6 +1062,14 @@
           canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          // cópia maior só para leitura da placa (não é salva)
+          const RMAX = 1600;
+          let rw = img.width, rh = img.height;
+          if (Math.max(rw, rh) > RMAX) { const k = RMAX / Math.max(rw, rh); rw = Math.round(rw * k); rh = Math.round(rh * k); }
+          const rc = document.createElement('canvas');
+          rc.width = rw; rc.height = rh;
+          rc.getContext('2d').drawImage(img, 0, 0, rw, rh);
+          readPhotoSrc = rc.toDataURL('image/jpeg', 0.9);
           updatePhotoPreview(currentPhotoBase64);
           showToast('Foto anexada e otimizada!', 'success');
         };
@@ -1053,6 +1085,8 @@
         ? `<img src="${p}" class="w-full h-full object-cover" alt="Pré-visualização" />`
         : `<svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`;
       document.getElementById('remove-photo-btn').classList.toggle('hidden', !p);
+      document.getElementById('ai-box').classList.toggle('hidden', !p);
+      if (!p) readPhotoSrc = '';
     }
     function clearPhoto() {
       currentPhotoBase64 = '';
@@ -1090,6 +1124,151 @@
       if (dups.length) {
         openConfirm('Código AM já usado em outra peça', `O AM ${newItem.amCode} já está em "${dups[0].name}" (${dups[0].asset}). Salvar mesmo assim?`, 'Salvar assim', doSave, 'amber');
       } else doSave();
+    }
+
+
+    // =========================================================================
+    // LEITURA DA FOTO: GEMINI (se ativo) OU OCR NO APARELHO
+    // =========================================================================
+    const FIELD_IDS = { name: 'item-name', discipline: 'item-discipline', model: 'item-model', plateStatus: 'item-plate', notes: 'item-notes' };
+    const BRANDS = ['Festo', 'IFM', 'Siemens', 'Schneider', 'Telemecanique', 'WEG', 'SKF', 'Lincoln', 'Endress+Hauser', 'Endress', 'Parker', 'SMC', 'Balluff', 'Sick', 'Pepperl+Fuchs', 'Pepperl', 'Danfoss', 'ABB', 'Phoenix Contact', 'Phoenix', 'Turck', 'Omron', 'Rexroth', 'Bosch', 'Norgren', 'Asco', 'Bürkert', 'Burkert', 'Vega', 'Yokogawa', 'Emerson', 'Rosemount', 'Wika', 'Metaltex', 'Sense', 'Eaton', 'Allen-Bradley', 'Rockwell', 'Weidmüller', 'Weidmuller', 'Fischer', 'Hydac', 'Graco', 'Nord', 'SEW', 'Flender', 'Timken', 'NSK', 'FAG', 'Gates', 'KSB', 'Netzsch', 'Grundfos', 'Krohne', 'Coel', 'Steck'];
+
+    function setStatus(t) { document.getElementById('ai-status').textContent = t; }
+
+    async function readPhoto() {
+      const src = readPhotoSrc || safePhoto(currentPhotoBase64);
+      if (!src) return;
+      const btn = document.getElementById('ai-read-btn');
+      btn.disabled = true;
+      try {
+        let result = null, via = '';
+        if (AI_CONFIG.enabled && AI_CONFIG.recaptchaSiteKey) {
+          try { setStatus('Analisando com IA…'); result = await readWithGemini(src); via = 'IA'; }
+          catch (e) { console.warn('Gemini falhou, usando OCR:', e); setStatus('IA indisponível (' + (e.code || e.message) + '). Usando leitura de texto…'); }
+        }
+        if (!result) { result = await readWithOCR(src); via = 'OCR'; }
+        const filled = applyReadResult(result, via);
+        setStatus(filled.length
+          ? `${via === 'IA' ? 'IA' : 'Leitura de texto'}: preenchido ${filled.join(', ')}. Confira antes de salvar.`
+          : 'Não encontrei dados novos na foto. Tente uma foto mais de perto e sem reflexo.');
+      } catch (e) {
+        setStatus('Não foi possível ler a foto: ' + (e.message || e));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function applyReadResult(r, via) {
+      const filled = [];
+      readUndo = {};
+      Object.entries(FIELD_IDS).forEach(([k, id]) => { readUndo[id] = document.getElementById(id).value; });
+      const put = (key, label, value, onlyEmpty = true) => {
+        if (!value) return;
+        const el = document.getElementById(FIELD_IDS[key]);
+        if (onlyEmpty && el.value.trim()) return;
+        if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === value)) return;
+        el.value = value;
+        el.classList.add('ring-2', 'ring-sky-400');
+        setTimeout(() => el.classList.remove('ring-2', 'ring-sky-400'), 2500);
+        filled.push(label);
+      };
+      put('name', 'descrição', r.name);
+      put('model', 'modelo/PN', r.model);
+      if (r.discipline) put('discipline', 'disciplina', r.discipline, false);
+      if (r.plateStatus) put('plateStatus', 'situação da placa', r.plateStatus, false);
+      if (r.plateText) {
+        const notes = document.getElementById('item-notes');
+        const line = `Texto da placa (${via}): ${r.plateText}`;
+        if (!notes.value.includes(r.plateText)) {
+          notes.value = notes.value.trim() ? notes.value.trim() + '\n' + line : line;
+          filled.push('observações');
+        }
+      }
+      document.getElementById('ai-undo-btn').classList.toggle('hidden', !filled.length);
+      return filled;
+    }
+
+    function undoRead() {
+      if (!readUndo) return;
+      Object.entries(readUndo).forEach(([id, v]) => { document.getElementById(id).value = v; });
+      readUndo = null;
+      document.getElementById('ai-undo-btn').classList.add('hidden');
+      setStatus('Leitura desfeita.');
+    }
+
+    // ---------- OCR no aparelho (Tesseract.js) ----------
+    function getTesseract() {
+      if (!tesseractPromise) {
+        tesseractPromise = loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js')
+          .catch(e => { tesseractPromise = null; throw new Error('sem internet para baixar o leitor'); });
+      }
+      return tesseractPromise;
+    }
+    async function readWithOCR(src) {
+      setStatus('Baixando leitor de texto (só na 1ª vez)…');
+      await getTesseract();
+      const { data } = await Tesseract.recognize(src, 'por+eng', {
+        logger: m => { if (m.status === 'recognizing text') setStatus(`Lendo texto… ${Math.round(m.progress * 100)}%`); }
+      });
+      return parsePlateText(data.text || '');
+    }
+    function parsePlateText(raw) {
+      const lines = raw.split(/\n+/).map(l => l.replace(/[|«»“”]/g, ' ').replace(/\s+/g, ' ').trim()).filter(l => l.length >= 2 && /[A-Za-z0-9]{2}/.test(l));
+      const text = lines.join(' ');
+      if (!text) return {};
+      const brand = BRANDS.find(b => new RegExp('(^|[^A-Za-z])' + b.replace(/[+]/g, '\\+') + '([^A-Za-z]|$)', 'i').test(text));
+      const isUnit = t => /^\d+([.,]\d+)?(V|VAC|VDC|VCC|VCA|HZ|A|MA|W|KW|CV|HP|BAR|PSI|RPM|MM|KG|°C|C)$/i.test(t) || /^IP\d{2}$/i.test(t) || /^(19|20)\d{2}$/.test(t);
+      const tokens = (text.match(/[A-Za-z0-9][A-Za-z0-9\-\/\.]{4,}/g) || [])
+        .map(t => t.replace(/[.\-\/]+$/, ''))
+        .filter(t => /[A-Za-z]/.test(t) && /\d/.test(t) && !isUnit(t));
+      const uniq = [...new Set(tokens)].slice(0, 2);
+      const model = [brand, ...uniq].filter(Boolean).join(' ');
+      let discipline = '';
+      if (/4\s*-\s*20\s*mA|transmiss|pressure|press[aã]o|vac(uo|uum)|temperat|sensor|PNP|NPN|indut|inductive/i.test(text)) discipline = 'Instrumentação';
+      else if (/grease|graxa|lubri|EP-?2|dosador/i.test(text)) discipline = 'Lubrificação';
+      else if (/\b(kW|CV|HP|RPM|Hz|VAC|VCA|380|440|220)\b|motor|contator|disjuntor/i.test(text)) discipline = 'Elétrica';
+      return { model, discipline, plateText: text.slice(0, 400) };
+    }
+
+    // ---------- Gemini (Firebase AI Logic) ----------
+    async function getGeminiModel(name) {
+      const v = AI_CONFIG.sdkVersion;
+      const base = `https://www.gstatic.com/firebasejs/${v}/`;
+      const [{ initializeApp, getApps }, { getAI, getGenerativeModel, GoogleAIBackend }, { initializeAppCheck, ReCaptchaV3Provider }] = await Promise.all([
+        import(base + 'firebase-app.js'), import(base + 'firebase-ai.js'), import(base + 'firebase-app-check.js')
+      ]);
+      const cfg = getFbConfig();
+      if (!cfg) throw new Error('Firebase não configurado');
+      let app = getApps().find(a => a.name === 'mapa-ai');
+      if (!app) {
+        app = initializeApp(cfg, 'mapa-ai');
+        initializeAppCheck(app, { provider: new ReCaptchaV3Provider(AI_CONFIG.recaptchaSiteKey), isTokenAutoRefreshEnabled: true });
+      }
+      const ai = getAI(app, { backend: new GoogleAIBackend() });
+      return getGenerativeModel(ai, { model: name, generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } });
+    }
+    async function readWithGemini(src) {
+      const prompt = `Você ajuda a cadastrar peças de manutenção industrial (filtros cerâmicos de mineração) no SAP.
+Analise a foto (placa de identificação, etiqueta ou o próprio componente) e responda SOMENTE um JSON:
+{"name": descrição técnica em português no padrão "Tipo do componente + características" (ex.: "Sensor Indutivo M18 PNP NA 24VCC Conector M12"),
+ "model": "Fabricante Modelo/PartNumber" exatamente como na placa (vazio se não ler),
+ "discipline": uma de "Elétrica","Mecânica","Instrumentação","Lubrificação",
+ "plateStatus": "Legível" se a placa dá para ler, "Apagada / Ilegível" se está gasta/corroída, "Sem Placa" se não há placa,
+ "plateText": todo o texto legível da placa numa linha (vazio se nada)}
+Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo só com o que é legível.`;
+      const imagePart = { inlineData: { data: src.split(',')[1], mimeType: 'image/jpeg' } };
+      let lastErr;
+      for (const name of AI_CONFIG.models) {
+        try {
+          const model = await getGeminiModel(name);
+          const res = await model.generateContent([prompt, imagePart]);
+          const txt = res.response.text().replace(/^```(json)?|```$/g, '').trim();
+          const j = JSON.parse(txt);
+          const s = v => (typeof v === 'string' ? v.trim().slice(0, 400) : '');
+          return { name: s(j.name).slice(0, 200), model: s(j.model).slice(0, 200), discipline: s(j.discipline), plateStatus: s(j.plateStatus), plateText: s(j.plateText) };
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr || new Error('sem resposta');
     }
 
     // =========================================================================
