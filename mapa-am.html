@@ -323,8 +323,12 @@
             <div class="flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 cursor-pointer transition">
-                  📷 Tirar Foto / Escolher
-                  <input type="file" id="item-photo-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+                  📷 Tirar Foto
+                  <input type="file" id="item-photo-camera" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+                </label>
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 cursor-pointer transition">
+                  🖼️ Galeria
+                  <input type="file" id="item-photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
                 </label>
                 <button type="button" id="remove-photo-btn" onclick="clearPhoto()" class="hidden text-xs text-rose-400 hover:text-rose-300 px-2 py-1">Remover foto</button>
               </div>
@@ -971,7 +975,7 @@
       const form = document.getElementById('item-form');
       form.reset();
       currentPhotoBase64 = '';
-      document.getElementById('item-photo-input').value = '';
+      document.getElementById('item-photo-input').value = ''; document.getElementById('item-photo-camera').value = '';
       updatePhotoPreview('');
       document.getElementById('am-hint').classList.add('hidden');
       const title = document.getElementById('modal-title');
@@ -1020,6 +1024,7 @@
 
     function handlePhotoUpload(event) {
       const file = event.target.files[0];
+      event.target.value = '';
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
@@ -1051,7 +1056,7 @@
     }
     function clearPhoto() {
       currentPhotoBase64 = '';
-      document.getElementById('item-photo-input').value = '';
+      document.getElementById('item-photo-input').value = ''; document.getElementById('item-photo-camera').value = '';
       updatePhotoPreview('');
     }
 
