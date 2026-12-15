@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Anglo American | Preventiva Digital de Filtros</title>
+<meta name="claude:search" content="Checklist colaborativo de manutenção preventiva dos filtros 2211-FL-01 a 14, com 16 itens, fotos comprimidas, regras de Megger e calibração, alerta de passagem nas válvulas e relatório para PDF, WhatsApp e e-mail. Funciona em celular.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--bg:#f4f6f9;--cd:#fff;--tx:#1e293b;--mu:#64748b;--bd:#cbd5e1;--sf:#f1f5f9;--nv:#00205b;--rd:#e31837;--gn:#059669;--am:#d97706;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -28,7 +29,7 @@ label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;lett
 .fld{padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--sf)}
 .pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--sf);border:1px solid var(--bd)}
 .bar{height:10px;background:var(--sf);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--rd);transition:width .3s}.bar i.full{background:var(--gn)}
-.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.steps .b{flex:none;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.steps .b{flex:none;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .steps .done{border-color:var(--gn);color:var(--gn)}
 h1,h2,h3{margin:0 0 6px}h1{font-size:20px;color:var(--nv)}h2{font-size:17px}h3{font-size:14px;color:var(--nv)}
 .mu{color:var(--mu);font-size:12px}.alert{background:var(--rd);color:#fff;padding:8px 10px;border-radius:10px;font-weight:700;font-size:12px;margin-top:8px}
@@ -69,70 +70,32 @@ $('#lg').innerHTML=LOGO(26);
 /* ---------- Checklist schema (data-driven) ---------- */
 const OK2=[['OK','OK','g'],['Não OK','Não OK','r']];
 const AP=[['Aprovado','✓ Aprovado','g'],['Reprovado','✕ Reprovado','r']];
-const c=(k,l,o,req=1,on)=>({k,l,o,req,on}),x=(k,l,ph,req=1,on)=>({k,l,ph,req,on});
-
-const flow=[
-  x('qmax','Parâmetro Qmax','Ex: 450 m³/h'),
-  c('eprom','Status EPROM',[['OK','OK','g'],['Falha','Falha','r']]),
-  c('temErros','Apresenta erros?',[['Não','Sem erros','g'],['Sim','Com erro','r']]),
-  x('descErro','Código/mensagem de erro','',0),
-  x('freqBobina','Medição / Frequência da bobina (≥ 336d)','Ex: 7.5 Hz / Ω',1,'cal'),
-  x('malha4','Loop Test 4 mA (0%) (≥ 336d)','Valor lido',1,'cal'),
-  x('malha8','Loop Test 8 mA (25%)','Valor lido',0,'cal'),
-  x('malha12','Loop Test 12 mA (50%) (≥ 336d)','Valor lido',1,'cal'),
-  x('malha16','Loop Test 16 mA (75%)','Valor lido',0,'cal'),
-  x('malha20','Loop Test 20 mA (100%) (≥ 336d)','Valor lido',1,'cal'),
-  c('malhaStatus','Resultado Loop Test (≥ 336d)',AP,1,'cal')
-];
-
-const KPV_LIST=[
-  'KPV102','KPV105','KPV205','KPV123','KPV223','KPV425','KPV529','KPV329',
-  'KPV130','KPV131','KPV113','KPV107','KPV207','KPV129','KPV229','KPV313','KPV323'
-];
-
+const c=(k,l,o,req=1,on,only)=>({k,l,o,req,on,only}),x=(k,l,ph,req=1,on,only)=>({k,l,ph,req,on,only});
+const flow=[x('qmax','Parâmetro Qmax','Ex: 450 m³/h'),x('freqBobina','Frequência da bobina','Ex: 7.5 Hz'),c('eprom','Status EPROM',[['OK','OK','g'],['Falha','Falha','r']]),c('temErros','Apresenta erros?',[['Não','Sem erros','g'],['Sim','Com erro','r']]),x('descErro','Código/mensagem de erro','',0),x('malha4','Malha 4 mA (0%)','Valor lido'),x('malha8','Malha 8 mA (25%)','Valor lido',0),x('malha12','Malha 12 mA (50%)','Valor lido'),x('malha16','Malha 16 mA (75%)','Valor lido',0),x('malha20','Malha 20 mA (100%)','Valor lido'),c('malhaStatus','Resultado do teste de malha',AP)];
 const S=[
 {id:'sec_preservacao',t:'Preservação dos Instrumentos',s:'Instrumentos limpos, testados e preservados na data da preventiva.',ph:1,f:[c('status','Status da preservação',[['OK','✓ Limpos, testados e preservados','g'],['Pendência','⚠ Com pendência','r']])]},
 {id:'sec_estanqueidade',t:'Estanqueidade da Bacia do Filtro',s:'Foto da trend mostrando abertura, fechamento e estanqueidade. Avaliar LIT102, KPV107 e KPV207.',ph:1,f:[c('status','Resultado geral',[['Aprovado','✓ Aprovada','g'],['Reprovado','✕ Vazamento','r']]),c('lit102','Nível LIT102',OK2),c('kpv107','Válvula dreno KPV107',OK2),c('kpv207','Válvula dreno KPV207',OK2)]},
 {id:'sec_kpv102',t:'Válvula KPV102 e Vedação da Infra',s:'KPV102 100% aberta e 100% fechada na tela do filtro + vedação da infra.',ph:1,f:[c('aberta100','Abertura 100% na tela',OK2),c('fechada100','Fechamento 100% na tela',OK2),c('vedacaoInfra','Vedação da infraestrutura',OK2)]},
-{id:'sec_teste_valvulas',t:'Teste de Abertura e Fechamento das Válvulas (KPV)',s:'Avaliar abertura/fechamento, fixação e vazamento (atuador, conexão ou vinil) nas 17 válvulas on/off. Foto não obrigatória.',items:{ids:KPV_LIST,pre:'',f:[
-  c('aberturaFechamento','Abertura e fechamento',OK2),
-  c('vazamento','Vazamento identificado',[['Sem vazamento','✓ Sem vazamento','g'],['Atuador','⚠ Atuador','r'],['Conexão','⚠ Conexão','r'],['Vinil','⚠ Vinil','r']]),
-  c('fixacao','Fixação da válvula',[['Boa','✓ Boa','g'],['Ruim / Reapertar','⚠ Ruim','r']])
-]}},
-{id:'sec_kpv_proporcionais',t:'Válvulas Proporcionais KPV125, KPV225 e KPV325 (4–20 mA)',s:'Teste de curso de 0 a 100% (4 a 20 mA), vazamento (atuador, conexão ou vinil) e fixação. Foto não obrigatória.',items:{ids:['KPV125','KPV225','KPV325'],pre:'',f:[
-  c('curso0','0% (4 mA)',OK2),
-  c('curso25','25% (8 mA)',OK2,0),
-  c('curso50','50% (12 mA)',OK2),
-  c('curso75','75% (16 mA)',OK2,0),
-  c('curso100','100% (20 mA)',OK2),
-  c('vazamento','Vazamento identificado',[['Sem vazamento','✓ Sem vazamento','g'],['Atuador','⚠ Atuador','r'],['Conexão','⚠ Conexão','r'],['Vinil','⚠ Vinil','r']]),
-  c('fixacao','Fixação da válvula',[['Boa','✓ Boa','g'],['Ruim / Reapertar','⚠ Ruim','r']])
-]}},
-{id:'sec_paineis',t:'Painéis Elétricos / Instrumentação',s:'Avaliação interna e externa dos painéis X11.1, X11.2, X1 e X22. Em 672 dias, substituir silenciadores do dreno do X22.',items:{ids:['X11.1','X11.2','X1','X22'],pre:'Painel',f:[c('interna','Condição interna',OK2),c('externa','Condição externa',OK2)]},f:[
-  c('silenciadoresX22','Substituição dos silenciadores do dreno do painel X22 (672 dias)',[['Substituído','✓ Substituído','g'],['Pendente / Não realizado','✕ Pendente','r']],1,'sil672')
-]},
-{id:'sec_tratamento_ar',t:'Painel de Tratamento de Ar do Filtro',s:'Avaliar limpeza do conjunto, ausência de vazamentos e funcionamento.',f:[
-  c('limpo','Conjunto limpo?',[['Sim','✓ Limpo','g'],['Não','✕ Sujo','r']]),
-  c('vazamentos','Sem vazamentos?',[['Sem vazamento','✓ Sem vazamento','g'],['Com vazamento','⚠ Vazando','r']]),
-  c('funcional','Conjunto funcional?',[['Funcional','✓ Funcional','g'],['Com falha','✕ Falha','r']])
-]},
+{id:'sec_paineis',t:'Painéis Elétricos / Instrumentação',s:'Avaliação interna e externa, conferência das conexões elétricas, inversores de frequência (X11.1) e testes de botões e handhelds (X1).',items:{ids:['X11.1','X11.2','X1','X22'],pre:'Painel',f:[c('interna','Condição interna',OK2),c('externa','Condição externa',OK2),c('conexoes','Conferir conexões elétricas',OK2),c('invM009','Inversor de frequência M009',OK2,1,undefined,['X11.1']),c('invM010','Inversor de frequência M010',OK2,1,undefined,['X11.1']),c('invM129','Inversor de frequência M129',OK2,1,undefined,['X11.1']),c('invM101','Inversor de frequência M101',OK2,1,undefined,['X11.1']),c('botoes','Teste de funcionamento dos botões',AP,1,undefined,['X1']),c('handheld','Teste dos handhelds',AP,1,undefined,['X1'])]}},
 {id:'sec_selagem',t:'Sistema de Selagem',s:'Condição da montagem e funcionamento da selagem.',f:[c('montagem','Montagem',OK2),c('funcionamento','Funcionamento',OK2)]},
 {id:'sec_caixas_transdutores',t:'Caixas de Interligação dos Transdutores',s:'Condição física e conexões elétricas das caixas X201 a X206.',items:{ids:['X201','X202','X203','X204','X205','X206'],pre:'Caixa',f:[c('status','Conexões elétricas',OK2)]}},
 {id:'sec_ultrassonicos',t:'Geradores Ultrassônicos',s:'U21 a U26: display, coolers e conexões elétricas.',items:{ids:['U21','U22','U23','U24','U25','U26'],pre:'Gerador',f:[c('display','Display',[['Bom','Bom','g'],['Apagado','Apagado','r'],['Falha','Falha','a']]),c('coolers','Coolers',OK2),c('conexoes','Conexões',OK2)]}},
-{id:'sec_ft101',t:'Medidor de Vazão FT101',s:'Qmax, EPROM e erros. Medição da bobina e Loop Test exigidos em preventivas ≥ 336 dias.',f:flow},
-{id:'sec_ft129',t:'Medidor de Vazão FT129',s:'Qmax, EPROM e erros. Medição da bobina e Loop Test exigidos em preventivas ≥ 336 dias.',f:flow},
-{id:'sec_ft130',t:'Medidor de Vazão FT130',s:'Qmax, EPROM e erros. Medição da bobina e Loop Test exigidos em preventivas ≥ 336 dias.',f:flow},
+{id:'sec_ft129',t:'Medidor de Vazão FT129',s:'Qmax, frequência da bobina, EPROM, erros e teste de malha (4-20 mA).',f:flow},
+{id:'sec_ft130',t:'Medidor de Vazão FT130',s:'Qmax, frequência da bobina, EPROM, erros e teste de malha (4-20 mA).',f:flow},
 {id:'sec_manometros',t:'Manômetros (113, 126, 129)',s:'Condição visual, ponteiro, visor e integridade.',items:{ids:['113','126','129'],pre:'Manômetro',f:[c('status','Condição',[['OK','✓ Bom estado','g'],['Substituir','⚠ Trocar','r']])]}},
 {id:'sec_climatizador',t:'Climatizador do Filtro',s:'Intervenção, setpoint atual (°C), display e funcionamento.',f:[c('acao','Intervenção',[['Manutenção Preventiva','Manutenção preventiva','g'],['Substituído','Substituído','a']]),x('setpoint','Setpoint atual (°C)','Ex: 24'),c('display','Display',OK2),c('funcionamento','Funcionamento',OK2)]},
-{id:'sec_motores',t:'Motores Elétricos e Infra',s:'M009, M010, M129, M101 e M131. Megger obrigatório em preventivas ≥ 168 dias.',items:{ids:['M009','M010','M129','M101','M131'],pre:'Motor',f:[c('condicao','Condição do motor',OK2),c('infra','Condição da infra',OK2),c('meggerStatus','Teste de Megger',AP,1,'meg'),x('meggerValor','Valor (MΩ/GΩ)','',0,'meg')]}},
+{id:'sec_motores',t:'Motores Elétricos e Infra',s:'M009, M010, M129, M101, M131 e bomba de vácuo M126. Megger obrigatório em preventivas ≥ 168 dias. M010: medir bobina do freio.',items:{ids:['M009','M010','M129','M101','M131','M126'],pre:'Motor',lbl:{M126:'Bomba de vácuo — Motor M126'},f:[c('condicao','Condição do motor',OK2),c('infra','Condição da infra',OK2),x('bobinaFreio','Bobina do freio (Ω)','Valor medido em ohms',1,undefined,['M010']),c('meggerStatus','Teste de Megger',AP,1,'meg'),x('meggerValor','Valor (MΩ/GΩ)','',0,'meg')]}},
 {id:'sec_transmissores',t:'Transmissores de Pressão (PIT)',s:'Funcionamento dos PITs. Calibração obrigatória em preventivas ≥ 336 dias.',items:{ids:['PIT125','PIT225','PIT325','PIT101','PIT129','PIT229','PIT329'],pre:'',f:[c('funcionamento','Funcionamento',OK2),c('calibracaoStatus','Calibração',[['Aprovado','Calibrado','g'],['Reprovado','Reprovado/pendente','r']],1,'cal'),x('calibracaoCert','Nº certificado','',0,'cal')]}},
 {id:'sec_valvulas_agua',t:'Válvulas de Água (KPV105 e KPV205)',s:'Atuador operacional e passagem. Passagem gera alerta para a Mecânica.',items:{ids:['KPV105','KPV205'],pre:'Válvula',f:[c('atuador','Atuador operacional?',[['Sim','✓ Sim','g'],['Não','✕ Falha','r']]),c('passagem','Está dando passagem?',[['Não','✓ Vedando','g'],['Sim','⚠ Dando passagem','r']])]}},
-{id:'sec_seguranca',t:'Sistema de Segurança do Filtro',s:'Botões de emergência e sensores das portas 1 e 2.',f:[c('emergencia','Botões de emergência',AP),c('porta1','Sensor porta 1',AP),c('porta2','Sensor porta 2',AP)]},
-{id:'sec_obs_gerais',t:'Observações Gerais / Não Mapeados',s:'Anormalidades ou itens extras. Sem nada a registrar, use N/A.',obs:1}
+{id:'sec_seguranca',t:'Sistema de Segurança do Filtro',s:'Botões de emergência, sensores das portas 1 e 2 e sensores do corrimão de segurança 1 e 2 (incluindo fixação).',f:[c('emergencia','Botões de emergência',AP),c('porta1','Sensor porta 1',AP),c('porta2','Sensor porta 2',AP),c('corrimao1','Sensor do corrimão de segurança 1',AP),c('corrimao2','Sensor do corrimão de segurança 2',AP),c('fixacao','Sensores bem fixos (portas e corrimão)',OK2)]},
+{id:'sec_obs_gerais',t:'Observações Gerais / Não Mapeados',s:'Anormalidades ou itens extras. Sem nada a registrar, use N/A.',obs:1},
+{id:'sec_pid',t:'Registro do PID',s:'Foto e identificação da página do PID utilizada nesta preventiva.',ph:1,f:[x('pagina','Página / folha do PID','Ex: PID-2211-FL-01 folha 3')]}
 ];
 S.forEach((s,i)=>s.n=i+1);
 const PF=Array.from({length:14},(_,i)=>`2211-FL-${String(i+1).padStart(2,'0')}`);
-const act=(f,p)=>f.on==='meg'?p>=168:f.on==='cal'?p>=336:f.on==='sil672'?p>=672:true;
+const act=(f,p)=>f.on==='meg'?p>=168:f.on==='cal'?p>=336:true;
+const fOf=(s,i)=>s.items.f.filter(f=>!f.only||f.only.includes(i));
+const lab=(s,i)=>s.items.lbl?.[i]||(s.items.pre+' '+i).trim();
 
 /* ---------- State ---------- */
 const st={view:'home',reports:[],id:null,si:0,tech:store.get('aa_tech')||'',pending:new Map(),timer:null,saved:0,stale:false,ph:{},stamp:'',unPh:null,warned:false};
@@ -184,13 +147,13 @@ function evalR(r){
  const p=+r.periodicity||56,miss=[],ok={};let tot=0,pass=0;
  const ck=(v,l,s)=>{tot++;if(v)pass++;else{miss.push(l);ok[s]=false}};
  S.forEach(s=>ok[s.id]=true);
- ck(r.filterName,'Identificação do filtro','h');ck(r.date,'Data da preventiva','h');ck(r.technicians?.length,'Pelo menos 1 técnico','h');
+ ck(r.filterName,'Identificação do filtro','h');ck(r.date,'Data da preventiva','h');ck(r.technicians?.length,'Pelo menos 1 técnico','h');ck((r.bloqueioPor||'').trim(),'Quem executou o bloqueio','h');
  S.forEach(s=>{
   if(s.obs){ck((g(r,s.id,0,'texto')||'').trim(),`Item ${s.n}: Observações gerais (ou N/A)`,s.id);return}
   let bad=false;
   const chk=(iid,f,lab)=>{if(!act(f,p))return;const v=g(r,s.id,iid,f.k);if(f.req)ck(v&&String(v).trim(),`Item ${s.n}: ${lab}`,s.id);const o=f.o?.find(q=>q[0]===v);if(o&&o[2]==='r')bad=true};
   (s.f||[]).forEach(f=>chk(0,f,f.l));
-  s.items?.ids.forEach(i=>s.items.f.forEach(f=>chk(i,f,`${s.items.pre} ${i} (${f.l})`.replace('  ',' '))));
+  s.items?.ids.forEach(i=>fOf(s,i).forEach(f=>chk(i,f,`${lab(s,i)} (${f.l})`)));
   if(s.ph)ck(photoCount(r,s.id)>0,`Item ${s.n}: foto obrigatória`,s.id);
   if(bad)ck((g(r,s.id,0,'obs')||'').trim(),`Item ${s.n}: descreva a anomalia nas observações`,s.id);
  });
@@ -209,7 +172,7 @@ function fld(r,sid,iid,f,lock,p){
 function photoBox(r,s,lock){
  const L=photosOf(r,s.id).filter(p=>IMG_OK.test(p.dataUrl||''));
  return`<div id="pbox"><div class="row sp"><div><b>Evidências fotográficas</b> ${s.ph?'<span style="color:var(--rd)">* obrigatório</span>':'(opcional)'}<div class="mu">Máx. 6 fotos por item; comprimidas automaticamente.</div></div>
- ${lock?'':`<div class="row"><label class="b pri" style="margin:0;text-transform:none;font-size:13px;letter-spacing:0;color:#fff;cursor:pointer">📸 Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-a="photo" data-s="${esc(s.id)}"></label><label class="b" style="margin:0;text-transform:none;font-size:13px;letter-spacing:0;cursor:pointer">🖼️ Galeria<input type="file" accept="image/*" multiple hidden data-a="photo" data-s="${esc(s.id)}"></label></div>`}</div>
+ ${lock?'':`<label class="b pri" style="margin:0;text-transform:none;font-size:13px;letter-spacing:0;color:#fff">📷 Adicionar foto<input type="file" accept="image/*" multiple hidden data-a="photo" data-s="${esc(s.id)}"></label>`}</div>
  ${L.length?`<div class="ph" style="margin-top:8px">${L.map(p=>`<figure><img src="${p.dataUrl}" alt="Evidência">${lock?'':`<button class="b red" style="width:100%;border-radius:0" data-a="rmphoto" data-s="${esc(s.id)}" data-id="${esc(p.id)}">Remover</button>`}<figcaption><div class="mu">${esc(p.by)} • ${esc(p.ts||'')}</div><input type="text" ${lock?'disabled':''} value="${esc(p.caption||'')}" placeholder="Legenda" data-a="cap" data-s="${esc(s.id)}" data-id="${esc(p.id)}"></figcaption></figure>`).join('')}</div>`:`<div class="mu" style="margin-top:8px;padding:12px;border:1px dashed var(--bd);border-radius:10px;text-align:center">Nenhuma foto anexada.</div>`}</div>`;
 }
 function home(){
@@ -225,7 +188,8 @@ function editor(){
  return`<div class="card"><div class="row sp np"><button class="b" data-a="home">← Relatórios</button><span id="sync" class="pill">${fb?'Salvo e sincronizado':'Salvo neste aparelho'}</span><button class="b grn" data-a="invite">Convidar</button><button class="b" data-a="preview" data-id="${esc(r.id)}">Visualizar</button></div>
  <div class="grid" style="margin-top:10px"><div><label>Filtro (TAG)</label><select data-a="meta" data-k="filterName" ${lock?'disabled':''}>${fl.map(t=>`<option ${t===r.filterName?'selected':''}>${esc(t)}</option>`).join('')}</select></div>
  <div><label>Data</label><input type="date" data-a="meta" data-k="date" value="${esc(r.date)}" ${lock?'disabled':''}></div>
- <div><label>Preventiva</label><select data-a="meta" data-k="periodicity" ${lock?'disabled':''}>${[['56','56 dias'],['168','168 dias (Megger)'],['336','336 dias (Megger + calib./loop)'],['672','672 dias (Completa + sil. X22)']].map(([v,l])=>`<option value="${v}" ${r.periodicity===v?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div><label>Preventiva</label><select data-a="meta" data-k="periodicity" ${lock?'disabled':''}>${[['56','56 dias'],['168','168 dias (Megger)'],['336','336 dias (Megger + calib.)'],['672','672 dias (Megger + calib.)']].map(([v,l])=>`<option value="${v}" ${r.periodicity===v?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div><label>Bloqueio executado por *</label><input type="text" maxlength="60" data-a="meta" data-k="bloqueioPor" value="${esc(r.bloqueioPor||'')}" placeholder="Quem executou o bloqueio" ${lock?'disabled':''}></div>
  <div><label>Equipe</label><div class="row">${(r.technicians||[]).map((t,i)=>`<span class="pill">${esc(t)} ${lock?'':`<button class="b" style="padding:0 6px" data-a="rmtech" data-i="${i}" aria-label="Remover">×</button>`}</span>`).join('')}${lock?'':'<button class="b" data-a="addtech">+ Técnico</button>'}</div></div></div>
  <div class="row sp" style="margin-top:12px"><b>Completude (100% para encerrar)</b><b id="pct">${e.percent}% (${e.pass}/${e.tot})</b></div><div class="bar"><i id="bar" class="${e.isComplete?'full':''}" style="width:${e.percent}%"></i></div></div>
  <div class="card steps np">${S.map((q,i)=>`<button class="b ${i===st.si?'on':e.ok[q.id]?'done':''}" data-a="sec" data-i="${i}">${e.ok[q.id]&&i!==st.si?'✓':q.n+'.'} ${esc(q.t)}</button>`).join('')}</div>
@@ -233,9 +197,9 @@ function editor(){
  <div style="display:grid;gap:12px;margin-top:12px">
  ${s.obs?`<div><div class="row sp"><label>Observações finais *</label>${lock?'':'<button class="b" data-a="na">Preencher "N/A"</button>'}</div><textarea rows="4" ${lock?'disabled':''} data-a="txt" data-p="${esc(JSON.stringify(pathOf(s.id,0,'texto')))}">${esc(g(r,s.id,0,'texto')||'N/A')}</textarea></div>`:''}
  ${s.f?`<div class="grid">${s.f.map(f=>fld(r,s.id,0,f,lock,p)).join('')}</div>`:''}
- ${s.items?`<div class="grid">${s.items.ids.map(i=>`<div class="fld" style="display:grid;gap:8px"><h3>${esc((s.items.pre+' '+i).trim())}</h3>${s.items.f.map(f=>fld(r,s.id,i,f,lock,p)).join('')}</div>`).join('')}</div>`:''}
+ ${s.items?`<div class="grid">${s.items.ids.map(i=>`<div class="fld" style="display:grid;gap:8px"><h3>${esc(lab(s,i))}</h3>${fOf(s,i).map(f=>fld(r,s.id,i,f,lock,p)).join('')}</div>`).join('')}</div>`:''}
  ${s.id==='sec_valvulas_agua'&&alertsOf(r).length?alertsOf(r).map(a=>`<div class="alert">⚠ ${esc(a)}</div>`).join(''):''}
- ${s.obs?'':`<div><label>Observações do item ${s.n} (obrigatória se houver item "Não OK" ou vazamento)</label><textarea rows="2" ${lock?'disabled':''} placeholder="Anomalias, ajustes realizados…" data-a="txt" data-p="${esc(JSON.stringify(pathOf(s.id,0,'obs')))}">${esc(g(r,s.id,0,'obs')||'')}</textarea></div>`}
+ ${s.obs?'':`<div><label>Observações do item ${s.n}${''} (obrigatória se houver item "Não OK")</label><textarea rows="2" ${lock?'disabled':''} placeholder="Anomalias, ajustes realizados…" data-a="txt" data-p="${esc(JSON.stringify(pathOf(s.id,0,'obs')))}">${esc(g(r,s.id,0,'obs')||'')}</textarea></div>`}
  ${photoBox(r,s,lock)}</div>
  <div class="row sp np" style="margin-top:14px"><button class="b" ${st.si?'':'disabled'} data-a="sec" data-i="${st.si-1}">← Anterior</button><div class="row">${lock?`<button class="b grn" data-a="preview" data-id="${esc(r.id)}">Ver relatório final</button>`:`<button class="b ${e.isComplete?'grn':'pri'}" data-a="complete">Encerrar (${e.percent}%)</button>`}${st.si<S.length-1?`<button class="b pri" data-a="sec" data-i="${st.si+1}">Próximo →</button>`:''}</div></div></div>`;
 }
@@ -247,13 +211,13 @@ function report(){
   let v='';
   if(s.obs)v=esc(g(r,s.id,0,'texto')||'N/A');
   else{v=(s.f||[]).filter(f=>act(f,p)).map(f=>`${esc(f.l)}: ${f.o?badge(g(r,s.id,0,f.k),f.o):esc(g(r,s.id,0,f.k)||'-')}`).join(' | ');
-   if(s.items)v+=s.items.ids.map(i=>`<div><b>${esc(i)}</b> — ${s.items.f.filter(f=>act(f,p)).map(f=>`${esc(f.l)}: ${f.o?badge(g(r,s.id,i,f.k),f.o):esc(g(r,s.id,i,f.k)||'-')}`).join(' | ')}</div>`).join('')}
+   if(s.items)v+=s.items.ids.map(i=>`<div><b>${esc(lab(s,i))}</b> — ${fOf(s,i).filter(f=>act(f,p)).map(f=>`${esc(f.l)}: ${f.o?badge(g(r,s.id,i,f.k),f.o):esc(g(r,s.id,i,f.k)||'-')}`).join(' | ')}</div>`).join('')}
   return`<tr><td><b>${s.n}. ${esc(s.t)}</b></td><td>${v}</td><td>${esc(s.obs?'':g(r,s.id,0,'obs')||'-')}</td></tr>`}).join('');
  const ph=S.flatMap(s=>photosOf(r,s.id).filter(q=>IMG_OK.test(q.dataUrl||'')).map(q=>({...q,st:`${s.n}. ${s.t}`})));
  return`<div class="card row sp np"><div class="row"><button class="b" data-a="home">← Início</button>${done?`<button class="b" data-a="reopen" data-id="${esc(r.id)}">Reabrir</button>`:`<button class="b" data-a="open" data-id="${esc(r.id)}">Voltar à edição (${e.percent}%)</button>`}</div><div class="row"><button class="b pri" data-a="print">Baixar / Salvar PDF</button><button class="b grn" data-a="wa" data-id="${esc(r.id)}">WhatsApp</button><button class="b" data-a="mail" data-id="${esc(r.id)}">E-mail</button></div></div>
  ${done?'':`<div class="card np" style="border-color:var(--am)"><b>Pré-visualização:</b> ${e.missing.length} pendência(s). <button class="b" data-a="complete">Verificar e encerrar</button></div>`}
  <div class="card"><div class="row sp" style="border-bottom:2px solid #242874;padding-bottom:10px"><div class="row">${LOGO(48)}<div><h1 style="color:#242874">AngloAmerican</h1><div class="mu">Manutenção Preventiva • Instrumentação e Elétrica</div></div></div><div style="text-align:right"><span class="pill">${done?'RELATÓRIO CONCLUÍDO':`RASCUNHO (${e.percent}%)`}</span><div class="mu">ID: ${esc(r.id)}</div></div></div>
- <div class="grid" style="margin:12px 0"><div><label>Filtro</label><b>${esc(r.filterName)}</b></div><div><label>Plano</label><b>${esc(r.periodicity)} dias</b></div><div><label>Data</label><b>${brDate(r.date)}</b></div><div><label>Executantes</label><b>${esc((r.technicians||[]).join(', ')||'-')}</b></div></div>
+ <div class="grid" style="margin:12px 0"><div><label>Filtro</label><b>${esc(r.filterName)}</b></div><div><label>Plano</label><b>${esc(r.periodicity)} dias</b></div><div><label>Data</label><b>${brDate(r.date)}</b></div><div><label>Bloqueio por</label><b>${esc(r.bloqueioPor||'-')}</b></div><div><label>Executantes</label><b>${esc((r.technicians||[]).join(', ')||'-')}</b></div></div>
  ${al.length?`<div class="alert" style="font-size:13px">⚠ AÇÃO IMEDIATA — AVISAR A MECÂNICA<ul>${al.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div>`:''}
  <table><thead><tr><th style="width:24%">Item</th><th>Resultado</th><th style="width:20%">Observações</th></tr></thead><tbody>${rows}</tbody></table>
  <h3 style="margin-top:14px">Registro fotográfico (${ph.length})</h3>${ph.length?`<div class="ph">${ph.map(q=>`<figure><div class="mu" style="padding:4px 6px"><b>${esc(q.st)}</b></div><img src="${q.dataUrl}" alt="Evidência"><figcaption>${esc(q.caption||'Evidência registrada em campo')}<div class="mu">${esc(q.by||'-')} • ${esc(q.ts||'')}</div></figcaption></figure>`).join('')}</div>`:'<div class="mu">Nenhuma evidência anexada.</div>'}
@@ -299,14 +263,8 @@ function ensureTech(then){
 }
 function share(r,kind){
  const e=evalR(r),al=alertsOf(r),T=(s,i,k)=>g(r,s,i,k)||'-',url=location.href.split('#')[0];
- const L=[`ANGLO AMERICAN — PREVENTIVA DE FILTRO`,`Filtro: ${r.filterName}`,`Preventiva: ${r.periodicity} dias`,`Data: ${brDate(r.date)}`,`Status: ${r.status==='completed'?'CONCLUÍDO (100%)':`EM ANDAMENTO (${e.percent}%)`}`,`Equipe: ${(r.technicians||[]).join(', ')||'-'}`,'',
- `KPV125 / 225 / 325 (0-100%): 0%=[${T('sec_kpv_proporcionais','KPV125','curso0')}/${T('sec_kpv_proporcionais','KPV225','curso0')}/${T('sec_kpv_proporcionais','KPV325','curso0')}] | 100%=[${T('sec_kpv_proporcionais','KPV125','curso100')}/${T('sec_kpv_proporcionais','KPV225','curso100')}/${T('sec_kpv_proporcionais','KPV325','curso100')}]`,
- `FT101: Qmax=${T('sec_ft101',0,'qmax')} | EPROM=${T('sec_ft101',0,'eprom')}`,
- `FT129: Qmax=${T('sec_ft129',0,'qmax')} | EPROM=${T('sec_ft129',0,'eprom')}`,
- `FT130: Qmax=${T('sec_ft130',0,'qmax')} | EPROM=${T('sec_ft130',0,'eprom')}`,
- `Tratamento de Ar: Limpo=${T('sec_tratamento_ar',0,'limpo')} | Vazamento=${T('sec_tratamento_ar',0,'vazamentos')} | Funcional=${T('sec_tratamento_ar',0,'funcional')}`,
- `Climatizador: ${T('sec_climatizador',0,'acao')} (SP ${T('sec_climatizador',0,'setpoint')} °C)`,
- `Segurança: ${T('sec_seguranca',0,'emergencia')} / ${T('sec_seguranca',0,'porta1')} / ${T('sec_seguranca',0,'porta2')}`,''];
+ const L=[`ANGLO AMERICAN — PREVENTIVA DE FILTRO`,`Filtro: ${r.filterName}`,`Preventiva: ${r.periodicity} dias`,`Data: ${brDate(r.date)}`,`Status: ${r.status==='completed'?'CONCLUÍDO (100%)':`EM ANDAMENTO (${e.percent}%)`}`,`Equipe: ${(r.technicians||[]).join(', ')||'-'}`,`Bloqueio: ${r.bloqueioPor||'-'}`,'',
+ `FT129: Qmax=${T('sec_ft129',0,'qmax')} | Malha=${T('sec_ft129',0,'malhaStatus')}`,`FT130: Qmax=${T('sec_ft130',0,'qmax')} | Malha=${T('sec_ft130',0,'malhaStatus')}`,`Climatizador: ${T('sec_climatizador',0,'acao')} (SP ${T('sec_climatizador',0,'setpoint')} °C)`,`Segurança: ${T('sec_seguranca',0,'emergencia')} / ${T('sec_seguranca',0,'porta1')} / ${T('sec_seguranca',0,'porta2')}`,''];
  if(al.length)L.push('⚠ ALERTA PARA A MECÂNICA:',...al.map(a=>'- '+a),'');
  L.push(`Obs. gerais: ${T('sec_obs_gerais',0,'texto')}`,'',kind==='wa'?`Relatório: ${url}`:'Para o PDF com as fotos, use "Baixar / Salvar PDF" no sistema.');
  if(kind==='wa')open('https://api.whatsapp.com/send?text='+encodeURIComponent(L.join('\n')),'_blank','noopener,noreferrer');
@@ -316,9 +274,9 @@ const A={
  close:closeModal,
  home(){st.view='home';st.id=null;subPhotos(null);render();scrollTo(0,0)},
  tech(){st.tech='';ensureTech(()=>{render()});$('#tin').value=store.get('aa_tech')||''},
- new(){ensureTech(()=>{openModal(`${mh('Nova preventiva de filtro')}<div class="bdy"><div><label>Filtro (TAG) *</label><select id="nf">${PF.map(t=>`<option>${t}</option>`).join('')}</select></div><div><label>Data *</label><input id="nd" type="date" value="${today()}"></div><div><label>Periodicidade *</label><select id="np"><option value="56">56 dias</option><option value="168">168 dias (Megger)</option><option value="336">336 dias (Megger + calibração/loop)</option><option value="672">672 dias (Completa + sil. X22)</option></select></div><button class="b red" id="nok">Iniciar checklist</button></div>`,'#nf');
-  $('#nok').onclick=async()=>{const d=$('#nd').value;if(!d)return toast('Informe a data.','warning');
-   const r={id:uid(),filterName:$('#nf').value,date:d,periodicity:$('#np').value,status:'in_progress',technicians:[st.tech],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:st.tech,completedAt:null,completedBy:null,sections:{sec_obs_gerais:{texto:'N/A'}},phc:{}};
+ new(){ensureTech(()=>{openModal(`${mh('Nova preventiva de filtro')}<div class="bdy"><div><label>Filtro (TAG) *</label><select id="nf">${PF.map(t=>`<option>${t}</option>`).join('')}</select></div><div><label>Data *</label><input id="nd" type="date" value="${today()}"></div><div><label>Bloqueio executado por *</label><input id="nb" type="text" maxlength="60" placeholder="Quem executou o bloqueio"></div><div><label>Periodicidade *</label><select id="np"><option value="56">56 dias</option><option value="168">168 dias (Megger)</option><option value="336">336 dias (Megger + calibração)</option><option value="672">672 dias (Megger + calibração)</option></select></div><button class="b red" id="nok">Iniciar checklist</button></div>`,'#nf');
+  $('#nok').onclick=async()=>{const d=$('#nd').value,nb=$('#nb').value.trim();if(!d)return toast('Informe a data.','warning');if(!nb)return toast('Informe quem executou o bloqueio.','warning');
+   const r={id:uid(),filterName:$('#nf').value,date:d,periodicity:$('#np').value,status:'in_progress',technicians:[st.tech],bloqueioPor:nb,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),updatedBy:st.tech,completedAt:null,completedBy:null,sections:{sec_obs_gerais:{texto:'N/A'}},phc:{}};
    closeModal();try{if(fb)await fb.setDoc(fb.d(r.id),r);else{st.reports.unshift(r);saveLocal()}}catch(e){return toast('Não foi possível criar o relatório.','error')}
    if(!st.reports.find(q=>q.id===r.id))st.reports.unshift(r);
    A.open(null,r.id);toast('Relatório criado! Convide a equipe para editar junto.','success')}})},
@@ -360,18 +318,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.
 /* ---------- Boot ---------- */
 async function init(){
  try{
-  const cfg={
-   apiKey:"AIzaSyD3JMYMp3u56cS5vOAF3NYlppn4QY4Bmr4",
-   authDomain:"preventiva-filtros-2103d.firebaseapp.com",
-   projectId:"preventiva-filtros-2103d",
-   storageBucket:"preventiva-filtros-2103d.firebasestorage.app",
-   messagingSenderId:"761241938248",
-   appId:"1:761241938248:web:cb95d7899705d41befab7d"
-  };
-  const appId='anglo-preventiva-filtros',B='https://www.gstatic.com/firebasejs/11.6.1/';
+  const cfg=typeof __firebase_config!=='undefined'?JSON.parse(__firebase_config):null;if(!cfg)throw new Error('sem config');
+  const appId=typeof __app_id!=='undefined'?__app_id:'anglo-preventiva-filtros',B='https://www.gstatic.com/firebasejs/11.6.1/';
   const [ap,au,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
   const app=ap.initializeApp(cfg),auth=au.getAuth(app),db=fs.getFirestore(app);
-  await au.signInAnonymously(auth);
+  if(typeof __initial_auth_token!=='undefined'&&__initial_auth_token)await au.signInWithCustomToken(auth,__initial_auth_token);else await au.signInAnonymously(auth);
   const base=['artifacts',appId,'public','data','preventive_reports'];
   fb={d:id=>fs.doc(db,...base,id),pd:(id,p)=>fs.doc(db,...base,id,'photos',p),pcol:id=>fs.collection(db,...base,id,'photos'),FieldPath:fs.FieldPath,updateDoc:fs.updateDoc,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,onSnapshot:fs.onSnapshot};
   fs.onSnapshot(fs.collection(db,...base),s=>{
