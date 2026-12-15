@@ -75,6 +75,7 @@
               📥 Importar planilha (Excel / CSV)
               <input type="file" id="import-sheet-input" accept=".xlsx,.xls,.csv,.txt,.ods" class="hidden" onchange="importSheetFile(event)" />
             </label>
+            <button onclick="openBatchModal(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">🧹 Desfazer uma importação</button>
             <button onclick="openSettings(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">☁️ Sincronização Firebase</button>
             <div class="border-t border-slate-700 my-1"></div>
             <button onclick="resetDemoData(); toggleBackupMenu();" class="w-full text-left px-4 py-2 text-xs text-slate-400 hover:text-amber-400 hover:bg-slate-700/60">Restaurar exemplos iniciais</button>
@@ -239,6 +240,7 @@
         </div>
 
         <div id="items-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        <button id="show-more-btn" onclick="showMore()" class="hidden w-full py-3 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-800 cursor-pointer"></button>
 
         <div id="empty-state" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center">
           <div class="w-14 h-14 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
@@ -270,7 +272,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">Código AM (SAP) *</label>
-            <input type="text" id="item-am" required placeholder="Ex: 10045892 ou A confirmar" inputmode="text" autocomplete="off" oninput="checkAMHint()"
+            <input type="text" id="item-am" required placeholder="Ex: AM0858354 ou A confirmar" inputmode="text" autocomplete="off" oninput="checkAMHint()"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 font-mono font-bold text-amber-300 placeholder-slate-600 focus:outline-none focus:border-amber-400" />
             <p id="am-hint" class="hidden text-[11px] text-amber-300 mt-1"></p>
           </div>
@@ -441,6 +443,12 @@
           </div>
           <p class="text-[11px] text-slate-500 mt-2">Disciplina e local no mapa são deduzidos pela descrição (ex.: "válvula solenoide" → Mecânica, Manifold). Dá para corrigir depois em cada item.</p>
         </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Importar só linhas que contêm (opcional)</label>
+          <input id="sheet-filter" placeholder="Ex: OUTOTEC  (vários: OUTOTEC, LAROX)" oninput="renderSheetPreview()" autocomplete="off"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Procura em todas as colunas da linha (descrição, classificação…). Separe palavras por vírgula: entra a linha que tiver qualquer uma.</p>
+        </div>
         <label class="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer">
           <input type="checkbox" id="sheet-skip-dups" checked onchange="renderSheetPreview()" class="mt-1 w-4 h-4 accent-amber-500" />
           <span>Pular AMs que já estão no mapeamento</span>
@@ -455,6 +463,19 @@
         <button onclick="closeModal('sheet-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
         <button id="sheet-go" onclick="runSheetImport()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer disabled:opacity-40">Importar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Desfazer importação -->
+  <div id="batch-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeModal('batch-modal')">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto animate-fadeIn">
+      <div class="flex items-center justify-between">
+        <h4 class="text-base font-bold text-white">🧹 Desfazer uma importação</h4>
+        <button onclick="closeModal('batch-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Remove de uma vez todos os itens que entraram numa importação de planilha. Itens cadastrados à mão não são afetados.</p>
+      <div id="batch-list" class="space-y-2"></div>
+      <p id="batch-progress" class="text-sm text-amber-300"></p>
     </div>
   </div>
 
@@ -521,6 +542,12 @@
 
     let items = [];
     let lastFiltered = [];
+    const PAGE_SIZE = 60;
+    let showLimit = PAGE_SIZE, lastFilterKey = '';
+    function filterKey() {
+      return [selectedZone, selectedDiscipline, onlyPending, document.getElementById('search-input').value, document.getElementById('filter-asset').value, document.getElementById('filter-plate').value, document.getElementById('sort-by').value].join('|');
+    }
+    function showMore() { showLimit += PAGE_SIZE * 2; renderItemsGrid(lastFiltered); }
     let selectedZone = 'ALL';
     let selectedDiscipline = 'ALL';
     let onlyPending = false;
@@ -944,6 +971,7 @@
       else if (sortBy === 'am') filtered.sort((a, b) => cmp(a.amCode, b.amCode));
       else if (sortBy === 'asset') filtered.sort((a, b) => cmp(a.asset, b.asset) || cmp(a.name, b.name));
 
+      if (filterKey() !== lastFilterKey) { showLimit = PAGE_SIZE; lastFilterKey = filterKey(); }
       lastFiltered = filtered;
       renderItemsGrid(filtered);
     }
@@ -974,12 +1002,17 @@
     function renderItemsGrid(list) {
       const grid = document.getElementById('items-grid');
       const empty = document.getElementById('empty-state');
-      document.getElementById('results-count').textContent = `Mostrando ${list.length} de ${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
+      document.getElementById('results-count').textContent = `${list.length} de ${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
+      const moreBtn = document.getElementById('show-more-btn');
 
-      if (list.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      if (list.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); moreBtn.classList.add('hidden'); return; }
       empty.classList.add('hidden');
 
-      grid.innerHTML = list.map(item => {
+      const page = list.slice(0, showLimit);
+      moreBtn.classList.toggle('hidden', list.length <= showLimit);
+      moreBtn.textContent = `Mostrar mais (${list.length - page.length} restantes)`;
+
+      grid.innerHTML = page.map(item => {
         const id = escapeHtml(item.id);
         const photo = safePhoto(item.photo);
         const pend = isPending(item);
@@ -1548,6 +1581,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
     }
     function openSheetModal(fname) {
       document.getElementById('sheet-info').textContent = `${fname} — ${sheetRows.length} linhas`;
+      document.getElementById('sheet-filter').value = '';
       const used = new Set();
       document.getElementById('sheet-map').innerHTML = SHEET_FIELDS.map(f => {
         let idx = sheetHeaders.findIndex((h, i) => !used.has(i) && f.re.test(h.trim()));
@@ -1565,7 +1599,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
     function guessDiscipline(t) {
       t = t.toLowerCase();
       if (/graxa|lubrif|[oó]leo|dosador progress|bomba de graxa/.test(t)) return 'Lubrificação';
-      if (/sensor|transmiss|pressostat|man[oô]metro|term[oô]metro|termopar|pt-?100|vacu[oô]metro|medidor|instrument|4-20|transdutor|posicionador|chave de n[ií]vel/.test(t)) return 'Instrumentação';
+      if (/sensor|transmiss|pressostat|man[oô]metro|term[oô]metro|termopar|pt-?100|vacu[oô]metro|medidor|instrument|4-20\s*ma|transdutor|posicionador|chave de n[ií]vel/.test(t)) return 'Instrumentação';
       if (/motor|contator|disjuntor|rel[eé]|fus[ií]vel|cabo|fim de curso|borne|inversor|soft|fonte|bot[aã]o|sinaleiro|tomada|solen[oó]ide|bobina|resist[eê]ncia/.test(t) && !/v[aá]lvula/.test(t)) return 'Elétrica';
       if (/v[aá]lvula|cilindro|rolamento|mancal|acoplamento|redutor|engrenagem|corrente|correia|veda[cç]|anel|o-ring|junta|retentor|mangueira|conex|rotor|eixo|bucha|parafuso|disco|raspador|bomba/.test(t)) return 'Mecânica';
       return '';
@@ -1574,7 +1608,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
       t = t.toLowerCase();
       if (/v[aá]lvula solen|eletrov[aá]lvula|cilindro pneum|manifold|ilha de v[aá]lvula|regulador de press|lubrifil|unidade de conserva/.test(t)) return 'Manifold Pneumático';
       if (/v[aá]cuo|vacu|filtrado|coletor|receptor|bomba de v/.test(t)) return 'Sistema de Vácuo / Filtrado';
-      if (/[aá]cido|dosag|dosadora|n[ií]trico|tubula/.test(t)) return 'Dosagem / Tubulação';
+      if (/[aá]cido|oxal|dosag|dosadora|n[ií]trico|tubula/.test(t)) return 'Dosagem / Tubulação';
       if (/painel|borne|contator|disjuntor|rel[eé]|fus[ií]vel|fonte|clp|cart[aã]o|m[oó]dulo|inversor/.test(t)) return 'Painel / Caixa de Bornes';
       return 'Cabeçote / Acionamento';
     }
@@ -1592,9 +1626,12 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
       const skip = document.getElementById('sheet-skip-dups').checked;
       const existing = new Set(items.map(i => String(i.amCode).trim().toLowerCase()));
       const seen = new Set();
-      const out = [], problems = { semAM: 0, semDesc: 0, dup: 0 };
+      const out = [], problems = { semAM: 0, semDesc: 0, dup: 0, fora: 0 };
+      const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const words = norm(document.getElementById('sheet-filter').value).split(',').map(w => w.trim()).filter(Boolean);
       const now = Date.now();
       sheetRows.forEach((r, i) => {
+        if (words.length) { const line = norm(r.join(' ')); if (!words.some(w => line.includes(w))) { problems.fora++; return; } }
         const am = get(r, 'amCode').replace(/\.0$/, '');
         const name = get(r, 'name');
         if (!am) { problems.semAM++; return; }
@@ -1628,6 +1665,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
       btn.disabled = !mapOk || !out.length;
       btn.textContent = out.length ? `Importar ${out.length} ${out.length === 1 ? 'item' : 'itens'}` : 'Importar';
       const extra = [
+        problems.fora && `${problems.fora} fora do filtro`,
         problems.dup && `${problems.dup} já existentes (pulados)`,
         problems.semAM && `${problems.semAM} sem AM`,
         problems.semDesc && `${problems.semDesc} sem descrição`
@@ -1664,6 +1702,57 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
       }
     }
 
+
+    // =========================================================================
+    // DESFAZER IMPORTAÇÃO (remove em lote)
+    // =========================================================================
+    function importBatches() {
+      const g = {};
+      items.forEach(i => {
+        const m = /^imp-(\d+)-/.exec(i.id);
+        if (m) (g[m[1]] = g[m[1]] || []).push(i.id);
+      });
+      return Object.entries(g).sort((a, b) => b[0] - a[0]);
+    }
+    function openBatchModal() {
+      const list = importBatches();
+      document.getElementById('batch-progress').textContent = '';
+      document.getElementById('batch-list').innerHTML = list.length ? list.map(([ts, ids]) => {
+        const d = new Date(+ts);
+        const when = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        return `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+          <div><p class="text-sm font-semibold text-white">${ids.length} itens</p><p class="text-xs text-slate-400">importados em ${when}</p></div>
+          <button onclick="confirmRemoveBatch('${ts}')" class="px-3 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer shrink-0">Remover todos</button>
+        </div>`;
+      }).join('') : '<p class="text-sm text-slate-300">Nenhuma importação de planilha encontrada.</p>';
+      document.getElementById('batch-modal').classList.remove('hidden');
+    }
+    function confirmRemoveBatch(ts) {
+      const ids = (importBatches().find(b => b[0] === ts) || [])[1] || [];
+      openConfirm('Remover importação?', `Apagar ${ids.length} itens dessa importação${cloud ? ' para toda a equipe' : ''}? Itens cadastrados à mão continuam.`, 'Remover', () => removeMany(ids));
+    }
+    async function removeMany(ids) {
+      const prog = document.getElementById('batch-progress');
+      const set = new Set(ids);
+      try {
+        if (cloud && db) {
+          for (let i = 0; i < ids.length; i += 400) {
+            prog.textContent = `Removendo… ${Math.min(i + 400, ids.length)} de ${ids.length}`;
+            const batch = db.batch();
+            ids.slice(i, i + 400).forEach(id => batch.delete(db.collection(FB_COLLECTION).doc(id)));
+            await batch.commit();
+          }
+        }
+        items = items.filter(i => !set.has(i.id));
+        cacheLocal();
+        renderAll();
+        closeModal('batch-modal');
+        showToast(`${ids.length} itens removidos.`, 'success');
+      } catch (e) {
+        prog.textContent = 'Falhou: ' + (e.code || e.message) + '. Toque em Remover de novo para continuar.';
+      }
+    }
+
     function toggleBackupMenu() { document.getElementById('backup-dropdown').classList.toggle('hidden'); }
     window.addEventListener('click', e => {
       const dd = document.getElementById('backup-dropdown');
@@ -1671,7 +1760,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
     });
     window.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      ['confirm-modal', 'detail-modal', 'export-modal', 'settings-modal', 'sheet-modal', 'item-modal'].some(id => {
+      ['confirm-modal', 'detail-modal', 'export-modal', 'settings-modal', 'sheet-modal', 'batch-modal', 'item-modal'].some(id => {
         const el = document.getElementById(id);
         if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return true; }
         return false;
