@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MapaAM - Mapeamento de Ativos e Códigos SAP</title>
+  <meta name="claude:search" content="Ferramenta de campo para mapear componentes de filtros cerâmicos e guardar seus códigos AM do SAP. O usuário toca num mapa esquemático do equipamento, filtra por disciplina e status da placa, cadastra peças com foto e exporta a lista para o PCM. Interface escura industrial, com cartões e sincronização opcional pelo Firebase.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .hotspot-pulse { animation: pulse-ring 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite; transform-origin: center; transform-box: fill-box; }
+    @keyframes pulse-ring { 0% { transform: scale(0.95); opacity: 0.85; } 70%,100% { transform: scale(1.45); opacity: 0; } }
+    .grid-blueprint {
+      background-image: linear-gradient(to right, rgba(56,189,248,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .animate-fadeIn { animation: fadeIn .18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    input, select, textarea { font-size: 16px !important; } /* evita zoom automático no iPhone */
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500 selection:text-slate-950">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 left-5 sm:left-auto z-[60] flex flex-col items-end gap-2 pointer-events-none"></div>
+
+  <!-- Cabeçalho -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Mapa<span class="text-amber-400">AM</span></h1>
+            <button id="sync-badge" onclick="openSettings()" title="Sincronização" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700 cursor-pointer">
+              <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span><span id="sync-text">Local</span>
+            </button>
+          </div>
+          <p class="text-xs text-slate-400">Mapeamento de Ativos, Modelos & Códigos SAP</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <button onclick="openExportModal()" title="Gerar planilha para enviar ao PCM" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Planilha PCM</span>
+        </button>
+
+        <div id="backup-wrap" class="relative inline-block">
+          <button onclick="toggleBackupMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            <span class="hidden sm:inline">Dados</span>
+          </button>
+          <div id="backup-dropdown" class="hidden absolute right-0 mt-2 w-60 rounded-xl bg-slate-800 border border-slate-700 shadow-2xl py-1.5 z-40">
+            <button onclick="exportJSON(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">💾 Salvar backup completo (.json)</button>
+            <label class="block w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700 cursor-pointer">
+              📂 Restaurar backup (.json)
+              <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
+            </label>
+            <button onclick="openSettings(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">☁️ Sincronização Firebase</button>
+            <div class="border-t border-slate-700 my-1"></div>
+            <button onclick="resetDemoData(); toggleBackupMenu();" class="w-full text-left px-4 py-2 text-xs text-slate-400 hover:text-amber-400 hover:bg-slate-700/60">Restaurar exemplos iniciais</button>
+          </div>
+        </div>
+
+        <button onclick="openItemModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition active:scale-95 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" stroke-width="2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Novo Item</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- KPIs -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-400">Total Mapeado</p>
+          <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">componentes salvos</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </div>
+      </div>
+      <button onclick="toggleAMFilter()" id="kpi-am-card" class="text-left bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+        <div>
+          <p class="text-xs font-medium text-slate-400">Códigos AM Confirmados</p>
+          <p class="mt-1"><span id="kpi-am" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0</span> <span id="kpi-pend" class="text-xs font-semibold text-amber-400"></span></p>
+          <p id="kpi-am-hint" class="text-[11px] text-slate-500 mt-0.5">toque p/ ver pendentes</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+      </button>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-400">Placas Apagadas/Sem Placa</p>
+          <p id="kpi-apagadas" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">0</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">resgatadas em campo</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-medium text-slate-400">Por Disciplina</p>
+        </div>
+        <div id="kpi-disciplinas" class="grid grid-cols-4 gap-1.5 mt-2 text-center"></div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Mapa -->
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/80">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Mapa Interativo do Conjunto</h2>
+            <p class="text-xs text-slate-400">Toque em um ponto para filtrar as peças daquela área</p>
+          </div>
+          <button id="btn-clear-zone" onclick="selectZone('ALL')" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition cursor-pointer">Ver Tudo</button>
+        </div>
+        <div class="relative p-4 grid-blueprint bg-slate-950/90 select-none">
+          <svg viewBox="0 0 460 330" class="w-full h-auto rounded-xl border border-slate-800/80 bg-slate-900/40">
+            <defs>
+              <linearGradient id="tankGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+              <linearGradient id="drumGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+            </defs>
+            <path d="M 85 190 L 85 265 L 185 265" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+            <path d="M 335 160 L 395 160 L 395 255" fill="none" stroke="#0284c7" stroke-width="4" stroke-dasharray="6 4" opacity="0.6"/>
+            <path d="M 225 75 L 225 40 L 365 40 L 365 80" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.5"/>
+            <rect x="115" y="215" width="210" height="22" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+            <line x1="130" y1="237" x2="130" y2="275" stroke="#475569" stroke-width="6"/>
+            <line x1="310" y1="237" x2="310" y2="275" stroke="#475569" stroke-width="6"/>
+            <path d="M 125 145 Q 220 225 315 145 L 315 215 L 125 215 Z" fill="url(#tankGrad)" stroke="#64748b" stroke-width="1.5"/>
+            <ellipse cx="165" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+            <ellipse cx="195" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+            <ellipse cx="225" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+            <ellipse cx="255" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+            <ellipse cx="285" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+            <rect x="105" y="139" width="235" height="12" rx="3" fill="#475569" stroke="#94a3b8" stroke-width="1"/>
+            <rect x="52" y="112" width="55" height="66" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <text x="79" y="103" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">CABEÇOTE</text>
+            <rect x="335" y="65" width="75" height="58" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <line x1="347" y1="80" x2="398" y2="80" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="347" y1="92" x2="385" y2="92" stroke="#64748b" stroke-width="2"/>
+            <text x="372" y="57" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">PAINEL / BORNES</text>
+            <rect x="340" y="235" width="88" height="54" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <circle cx="384" cy="262" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="384" y="226" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">VÁCUO / FILTRADO</text>
+            <rect x="42" y="242" width="95" height="46" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <rect x="54" y="252" width="12" height="24" rx="2" fill="#f59e0b" opacity="0.8"/>
+            <rect x="74" y="252" width="12" height="24" rx="2" fill="#f59e0b" opacity="0.8"/>
+            <rect x="94" y="252" width="12" height="24" rx="2" fill="#f59e0b" opacity="0.8"/>
+            <text x="89" y="303" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">MANIFOLD PNEUM.</text>
+            <rect x="165" y="24" width="115" height="34" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <text x="222" y="44" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="600">DOSAGEM / TUBULAÇÃO</text>
+            <g id="svg-hotspots"></g>
+          </svg>
+        </div>
+        <div id="zone-pills" class="p-4 pt-2 flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Busca + lista -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-lg">
+          <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="search-input" oninput="applyFilters()" placeholder="Buscar AM, peça, modelo, part number…" autocomplete="off"
+              class="w-full pl-11 pr-10 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition" />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" aria-label="Limpar busca">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <button onclick="setDisciplineFilter('ALL')" data-disc="ALL" class="disc-btn">Todas</button>
+            <button onclick="setDisciplineFilter('Elétrica')" data-disc="Elétrica" class="disc-btn">⚡ Elétrica</button>
+            <button onclick="setDisciplineFilter('Mecânica')" data-disc="Mecânica" class="disc-btn">⚙️ Mecânica</button>
+            <button onclick="setDisciplineFilter('Instrumentação')" data-disc="Instrumentação" class="disc-btn">📡 Instrumentação</button>
+            <button onclick="setDisciplineFilter('Lubrificação')" data-disc="Lubrificação" class="disc-btn">💧 Lubrificação</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 border-t border-slate-800/80">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Ativo / Filtro</label>
+              <select id="filter-asset" onchange="applyFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
+                <option value="ALL">Todos os equipamentos</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Status da placa</label>
+              <select id="filter-plate" onchange="applyFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
+                <option value="ALL">Todos os status</option>
+                <option value="Apagada / Ilegível">⚠️ Apagada / Ilegível</option>
+                <option value="Sem Placa">🚫 Sem Placa</option>
+                <option value="Legível">✅ Legível</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Ordenar por</label>
+              <select id="sort-by" onchange="applyFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
+                <option value="recent">Mais recentes</option>
+                <option value="name">Descrição (A–Z)</option>
+                <option value="am">Código AM</option>
+                <option value="asset">Ativo / Filtro</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between px-1 gap-2 flex-wrap">
+          <p id="results-count" class="text-xs font-medium text-slate-400">Mostrando 0 itens</p>
+          <div class="flex gap-1.5 flex-wrap">
+            <span id="pend-badge" class="hidden text-xs font-semibold text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">Só AM pendente</span>
+            <span id="active-zone-badge" class="hidden text-xs font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20"></span>
+          </div>
+        </div>
+
+        <div id="items-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <div id="empty-state" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <h3 class="text-base font-bold text-white">Nenhum componente encontrado</h3>
+          <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1">Limpe os filtros ou cadastre este componente agora para salvar o Código AM.</p>
+          <div class="mt-4 flex justify-center gap-2 flex-wrap">
+            <button onclick="clearAllFilters()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Limpar filtros</button>
+            <button onclick="openItemModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">+ Cadastrar novo item</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Cadastro / Edição -->
+  <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target === this) closeItemModal()">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto animate-fadeIn">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-white">Cadastrar Componente Mapeado</h3>
+        <button onclick="closeItemModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="item-form" onsubmit="saveItem(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="item-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">Código AM (SAP) *</label>
+            <input type="text" id="item-am" required placeholder="Ex: 10045892 ou A confirmar" inputmode="text" autocomplete="off" oninput="checkAMHint()"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 font-mono font-bold text-amber-300 placeholder-slate-600 focus:outline-none focus:border-amber-400" />
+            <p id="am-hint" class="hidden text-[11px] text-amber-300 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Disciplina *</label>
+            <select id="item-discipline" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500">
+              <option value="Elétrica">⚡ Elétrica</option>
+              <option value="Mecânica">⚙️ Mecânica</option>
+              <option value="Instrumentação">📡 Instrumentação</option>
+              <option value="Lubrificação">💧 Lubrificação</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Descrição Técnica do Componente *</label>
+          <input type="text" id="item-name" required placeholder="Ex: Válvula Solenoide 5/2 Vias 24VCC 1/4 NPT"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Ativo / Filtro *</label>
+            <input type="text" id="item-asset" list="asset-suggestions" required placeholder="Ex: Filtro Cerâmico 01"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <datalist id="asset-suggestions"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Subconjunto / Local no Mapa *</label>
+            <select id="item-zone" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Fabricante / Modelo / Part Number</label>
+            <input type="text" id="item-model" placeholder="Ex: Festo VUVG-L14-M52-AT-G18-1R8L"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Situação da Placa na Área</label>
+            <select id="item-plate" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500">
+              <option value="Apagada / Ilegível">⚠️ Apagada / Ilegível (Corroída)</option>
+              <option value="Sem Placa">🚫 Sem Placa</option>
+              <option value="Legível">✅ Legível</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Foto de Referência na Área (Opcional)</label>
+          <div class="flex items-center gap-4 p-3 rounded-xl bg-slate-950 border border-dashed border-slate-700">
+            <div id="photo-preview-box" class="w-20 h-20 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 text-slate-500"></div>
+            <div class="flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 cursor-pointer transition">
+                  📷 Tirar Foto / Escolher
+                  <input type="file" id="item-photo-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+                </label>
+                <button type="button" id="remove-photo-btn" onclick="clearPhoto()" class="hidden text-xs text-rose-400 hover:text-rose-300 px-2 py-1">Remover foto</button>
+              </div>
+              <p class="text-[11px] text-slate-500">A imagem é reduzida automaticamente (máx. 640 px).</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Observações de Campo / Aplicação</label>
+          <textarea id="item-notes" rows="2" placeholder="Ex: Aplicado no retorno do carro raspador. Mesmo modelo dos filtros 01 ao 12."
+            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition cursor-pointer">Salvar no Mapeamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Detalhes -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeDetailModal()">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto animate-fadeIn">
+      <div id="detail-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Exportar -->
+  <div id="export-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeModal('export-modal')">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-fadeIn">
+      <div class="flex items-center justify-between">
+        <h4 class="text-base font-bold text-white">Planilha para o PCM</h4>
+        <button onclick="closeModal('export-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar">✕</button>
+      </div>
+      <label class="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer">
+        <input type="checkbox" id="export-filtered" class="mt-1 w-4 h-4 accent-amber-500" />
+        <span>Somente os itens filtrados na tela (<b id="export-filtered-count">0</b>)<br><span class="text-xs text-slate-500">Desmarcado: exporta todos (<span id="export-all-count">0</span>)</span></span>
+      </label>
+      <div class="grid gap-2">
+        <button onclick="copyTableTSV()" class="w-full px-4 py-3 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">📋 Copiar tabela (colar direto no Excel)</button>
+        <button onclick="exportCSV()" class="w-full px-4 py-3 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 cursor-pointer">⬇️ Baixar arquivo CSV</button>
+      </div>
+      <p class="text-[11px] text-slate-500">Se o download não abrir (alguns visualizadores bloqueiam), use "Copiar tabela" e cole no Excel ou no e-mail.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: Firebase -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeModal('settings-modal')">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 my-auto animate-fadeIn">
+      <div class="flex items-center justify-between">
+        <h4 class="text-base font-bold text-white">☁️ Sincronização com a equipe (Firebase)</h4>
+        <button onclick="closeModal('settings-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar">✕</button>
+      </div>
+      <p id="settings-status" class="text-sm text-slate-300"></p>
+      <div id="settings-connect">
+        <label class="block text-xs font-semibold text-slate-300 mb-1">Cole aqui o <span class="font-mono">firebaseConfig</span> do seu projeto</label>
+        <textarea id="fb-config-input" rows="6" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  authDomain: &quot;...&quot;,&#10;  projectId: &quot;...&quot;,&#10;  ...&#10;};"
+          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"></textarea>
+        <p class="text-[11px] text-slate-500 mt-1">Console do Firebase → Configurações do projeto → Seus apps → Web. Ative também Authentication → Anônimo e o Firestore.</p>
+        <button onclick="connectFromSettings()" class="mt-3 w-full px-4 py-3 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">Conectar</button>
+      </div>
+      <button id="settings-disconnect" onclick="disconnectCloud()" class="hidden w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-rose-400 border border-slate-700 cursor-pointer">Desconectar deste aparelho</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmação -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[55] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-fadeIn">
+      <div>
+        <h4 id="confirm-title" class="text-base font-bold text-white">Confirmar</h4>
+        <p id="confirm-message" class="text-sm text-slate-400 mt-1"></p>
+      </div>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
+        <button id="confirm-yes-btn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO
+    // =========================================================================
+    // Para a equipe toda entrar já sincronizada, cole aqui o firebaseConfig do
+    // projeto (deixe vazio para cada aparelho configurar pelo menu Dados).
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyD3JMYMp3u56cS5vOAF3NYlppn4QY4Bmr4",
+      authDomain: "preventiva-filtros-2103d.firebaseapp.com",
+      projectId: "preventiva-filtros-2103d",
+      storageBucket: "preventiva-filtros-2103d.firebasestorage.app",
+      messagingSenderId: "761241938248",
+      appId: "1:761241938248:web:cb95d7899705d41befab7d"
+    };
+    const FB_VERSION = '11.6.1';
+    const FB_COLLECTION = 'mapa_am_items';
+
+    const STORAGE_KEY = 'mapa_am_sap_items_v1';   // mesma chave da versão anterior: nada se perde
+    const FB_KEY = 'mapa_am_firebase_cfg_v1';
+
+    const MAP_ZONES = [
+      { id: 'Cabeçote / Acionamento', short: 'Cabeçote', x: 79, y: 145, color: '#38bdf8' },
+      { id: 'Manifold Pneumático', short: 'Manifold', x: 89, y: 265, color: '#f59e0b' },
+      { id: 'Sistema de Vácuo / Filtrado', short: 'Vácuo / Filtrado', x: 384, y: 262, color: '#10b981' },
+      { id: 'Dosagem / Tubulação', short: 'Dosagem / Tub.', x: 222, y: 41, color: '#a855f7' },
+      { id: 'Painel / Caixa de Bornes', short: 'Painel / Bornes', x: 372, y: 94, color: '#f43f5e' }
+    ];
+    const BASE_ASSETS = ['Filtros Cerâmicos 01 a 14 (Padrão)', ...Array.from({ length: 14 }, (_, i) => `Filtro Cerâmico ${String(i + 1).padStart(2, '0')}`), 'Sistema de Vácuo Central', 'Sistema de Dosagem de Ácido'];
+
+    const DEFAULT_ITEMS = [
+      { id: 'demo-1', amCode: '10482910', discipline: 'Instrumentação', name: 'Sensor Indutivo Faceado M18 PNP NA 24VCC Conector M12', asset: 'Filtros Cerâmicos 01 a 14 (Padrão)', zone: 'Cabeçote / Acionamento', model: 'IFM IG5594 / IGS204', plateStatus: 'Apagada / Ilegível', notes: 'Sensor de rotação/posição do eixo principal no cabeçote. Placa original corrói com vapor ácido.', photo: '', updatedAt: '2026-12-10', ts: 5 },
+      { id: 'demo-2', amCode: '10319442', discipline: 'Mecânica', name: 'Válvula Solenoide 5/2 Vias Duplo Solenoide 24VCC Rosca 1/4 NPT', asset: 'Filtros Cerâmicos 01 a 14 (Padrão)', zone: 'Manifold Pneumático', model: 'Festo VUVG-L14-B52-T-G18-1R8L', plateStatus: 'Apagada / Ilegível', notes: 'Acionamento do raspador / retro-lavagem. Pedir junto com bobina 24VCC.', photo: '', updatedAt: '2026-12-11', ts: 4 },
+      { id: 'demo-3', amCode: '10590218', discipline: 'Instrumentação', name: 'Transmissor de Pressão / Vácuo -1 a +1 bar 4-20mA Diafragma Cerâmico', asset: 'Filtro Cerâmico 04', zone: 'Sistema de Vácuo / Filtrado', model: 'Endress+Hauser Cerabar PMP21-AA1U1FBWBJ', plateStatus: 'Sem Placa', notes: 'Instalado no coletor de filtrado. Diafragma precisa ser cerâmico devido ao ácido nítrico.', photo: '', updatedAt: '2026-12-12', ts: 3 },
+      { id: 'demo-4', amCode: '10208765', discipline: 'Elétrica', name: 'Chave Fim de Curso Blindada IP67 Rolete Metálico 1NA+1NF', asset: 'Filtro Cerâmico 02', zone: 'Painel / Caixa de Bornes', model: 'Schneider XCKJ10513H29', plateStatus: 'Legível', notes: 'Intertravamento da tampa de proteção lateral. Prensa-cabo M20.', photo: '', updatedAt: '2026-12-13', ts: 2 },
+      { id: 'demo-5', amCode: '10114320', discipline: 'Lubrificação', name: 'Bloco Dosador Progressivo 6 Saídas Linha Centralizada Graxa EP2', asset: 'Filtros Cerâmicos 01 a 14 (Padrão)', zone: 'Cabeçote / Acionamento', model: 'SKF Lincoln SSV 6-K', plateStatus: 'Apagada / Ilegível', notes: 'Lubrificação dos mancais do eixo do tambor. Verificar pino indicador.', photo: '', updatedAt: '2026-12-14', ts: 1 }
+    ];
+
+    let items = [];
+    let lastFiltered = [];
+    let selectedZone = 'ALL';
+    let selectedDiscipline = 'ALL';
+    let onlyPending = false;
+    let currentPhotoBase64 = '';
+    let db = null, cloud = false, unsubscribe = null;
+
+    // =========================================================================
+    // UTILITÁRIOS
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+    // Data local (o toISOString usa UTC e, depois das 21h em Brasília, gravava o dia seguinte)
+    function today() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function fmtDate(s) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+    }
+    function safePhoto(p) { return typeof p === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,/.test(p) ? p : ''; }
+    function isPending(item) {
+      const c = String(item.amCode || '').trim().toLowerCase();
+      return !c || c.includes('confirmar') || c === '?' || c === '-';
+    }
+    function normalizeItem(raw, i) {
+      const r = raw && typeof raw === 'object' ? raw : {};
+      return {
+        id: String(r.id || ('item-' + Date.now() + '-' + i)),
+        amCode: String(r.amCode ?? '').trim(),
+        discipline: ['Elétrica', 'Mecânica', 'Instrumentação', 'Lubrificação'].includes(r.discipline) ? r.discipline : 'Mecânica',
+        name: String(r.name ?? '').trim(),
+        asset: String(r.asset ?? '').trim(),
+        zone: MAP_ZONES.some(z => z.id === r.zone) ? r.zone : MAP_ZONES[0].id,
+        model: String(r.model ?? '').trim(),
+        plateStatus: ['Apagada / Ilegível', 'Sem Placa', 'Legível'].includes(r.plateStatus) ? r.plateStatus : 'Apagada / Ilegível',
+        notes: String(r.notes ?? '').trim(),
+        photo: safePhoto(r.photo),
+        updatedAt: String(r.updatedAt || ''),
+        ts: Number(r.ts) || 0
+      };
+    }
+    async function copyText(text, okMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg, 'success');
+        return;
+      } catch (e) { /* tenta o método antigo */ }
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(ok ? okMsg : 'Não foi possível copiar automaticamente.', ok ? 'success' : 'error');
+    }
+    function downloadBlob(content, type, filename) {
+      try {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return true;
+      } catch (e) { return false; }
+    }
+
+    // =========================================================================
+    // PERSISTÊNCIA (local + Firebase)
+    // =========================================================================
+    function cacheLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); return true; }
+      catch (e) { showToast('Armazenamento do aparelho cheio! Salve um backup e remova fotos antigas.', 'error'); return false; }
+    }
+    function sortCloudItems() { items.sort((a, b) => (b.ts || 0) - (a.ts || 0)); }
+
+    async function storeItem(item, isNew) {
+      if (isNew) items.unshift(item);
+      else { const i = items.findIndex(x => x.id === item.id); if (i !== -1) items[i] = item; else items.unshift(item); }
+      cacheLocal();
+      renderAll();
+      if (cloud && db) {
+        try { await db.collection(FB_COLLECTION).doc(item.id).set(item); }
+        catch (e) { showToast('Salvo no aparelho; falhou na nuvem (' + (e.code || e.message) + ').', 'error'); }
+      }
+    }
+    async function removeItem(id) {
+      items = items.filter(i => i.id !== id);
+      cacheLocal();
+      renderAll();
+      if (cloud && db) {
+        try { await db.collection(FB_COLLECTION).doc(id).delete(); }
+        catch (e) { showToast('Falhou ao excluir na nuvem (' + (e.code || e.message) + ').', 'error'); }
+      }
+    }
+    async function uploadMany(list) {
+      // lotes pequenos: cada foto pesa ~50-80 KB e o lote do Firestore tem limite de tamanho
+      for (let i = 0; i < list.length; i += 20) {
+        const batch = db.batch();
+        list.slice(i, i + 20).forEach(it => batch.set(db.collection(FB_COLLECTION).doc(it.id), it));
+        await batch.commit();
+      }
+    }
+
+    function getFbConfig() {
+      if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) return FIREBASE_CONFIG;
+      try { return JSON.parse(localStorage.getItem(FB_KEY) || 'null'); } catch (e) { return null; }
+    }
+    function parseFbConfig(text) {
+      const o = {};
+      ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'].forEach(k => {
+        const m = text.match(new RegExp('["\']?' + k + '["\']?\\s*:\\s*["\']([^"\']+)["\']'));
+        if (m) o[k] = m[1];
+      });
+      return o.apiKey && o.projectId ? o : null;
+    }
+    function loadScript(src) {
+      return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = src; s.onload = res; s.onerror = () => rej(new Error('não carregou ' + src));
+        document.head.appendChild(s);
+      });
+    }
+    function setSync(state, extra) {
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-text');
+      const map = {
+        local: ['bg-slate-500', 'Local'],
+        connecting: ['bg-sky-400 animate-pulse', 'Conectando…'],
+        online: ['bg-emerald-400', 'Nuvem'],
+        offline: ['bg-amber-400', 'Offline'],
+        error: ['bg-rose-500', 'Erro nuvem']
+      };
+      const [c, t] = map[state] || map.local;
+      dot.className = 'w-1.5 h-1.5 rounded-full ' + c;
+      txt.textContent = t;
+      document.getElementById('sync-badge').dataset.state = state;
+      document.getElementById('sync-badge').dataset.extra = extra || '';
+    }
+
+    async function connectCloud(cfg) {
+      setSync('connecting');
+      try {
+        const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
+        if (!window.firebase) {
+          await loadScript(base + 'firebase-app-compat.js');
+          await loadScript(base + 'firebase-auth-compat.js');
+          await loadScript(base + 'firebase-firestore-compat.js');
+        }
+        if (!firebase.apps.length) firebase.initializeApp(cfg);
+        db = firebase.firestore();
+        try { await db.enablePersistence({ synchronizeTabs: true }); } catch (e) { /* já ativa ou navegador sem suporte */ }
+        await firebase.auth().signInAnonymously();
+
+        const col = db.collection(FB_COLLECTION);
+        const first = await col.limit(1).get();
+        if (first.empty && items.length) {
+          await uploadMany(items.map((it, i) => ({ ...it, ts: it.ts || (Date.now() - i) })));
+          showToast(`${items.length} itens deste aparelho enviados para a nuvem.`, 'success');
+        }
+
+        cloud = true;
+        if (unsubscribe) unsubscribe();
+        unsubscribe = col.onSnapshot({ includeMetadataChanges: true }, snap => {
+          items = snap.docs.map((d, i) => normalizeItem(d.data(), i));
+          sortCloudItems();
+          cacheLocal();
+          renderAll();
+          setSync(snap.metadata.fromCache ? 'offline' : 'online');
+        }, err => {
+          setSync('error', err.code || err.message);
+          showToast('Erro na nuvem: ' + (err.code || err.message), 'error');
+        });
+      } catch (e) {
+        cloud = false; db = null;
+        const msg = e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation'
+          ? 'Ative o login Anônimo no Firebase (Authentication → Método de login).'
+          : 'Não conectou à nuvem: ' + (e.code || e.message);
+        setSync('error', msg);
+        showToast(msg, 'error');
+      }
+    }
+
+    function openSettings() {
+      const cfg = getFbConfig();
+      const st = document.getElementById('sync-badge').dataset.state || 'local';
+      const extra = document.getElementById('sync-badge').dataset.extra;
+      const status = document.getElementById('settings-status');
+      const fromCode = FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey;
+      if (cfg) {
+        status.innerHTML = `Projeto <b class="font-mono text-amber-300">${escapeHtml(cfg.projectId)}</b> — status: <b>${escapeHtml(document.getElementById('sync-text').textContent)}</b>` +
+          (extra ? `<br><span class="text-xs text-rose-300">${escapeHtml(extra)}</span>` : '') +
+          (st === 'online' ? '<br><span class="text-xs text-slate-400">Tudo que você salvar aparece para a equipe em tempo real.</span>' : '');
+      } else {
+        status.textContent = 'Hoje os dados ficam só neste aparelho. Conecte ao Firebase para a equipe ver e editar a mesma lista.';
+      }
+      document.getElementById('settings-connect').classList.toggle('hidden', !!cfg && st !== 'error');
+      document.getElementById('settings-disconnect').classList.toggle('hidden', !cfg || fromCode);
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+    function connectFromSettings() {
+      const cfg = parseFbConfig(document.getElementById('fb-config-input').value);
+      if (!cfg) { showToast('Não achei apiKey e projectId no texto colado.', 'error'); return; }
+      try { localStorage.setItem(FB_KEY, JSON.stringify(cfg)); } catch (e) {}
+      if (window.firebase && firebase.apps.length) { location.reload(); return; }
+      closeModal('settings-modal');
+      connectCloud(cfg);
+    }
+    function disconnectCloud() {
+      openConfirm('Desconectar da nuvem?', 'Este aparelho volta ao modo local com uma cópia dos dados atuais. Nada é apagado na nuvem.', 'Desconectar', () => {
+        try { localStorage.removeItem(FB_KEY); } catch (e) {}
+        location.reload();
+      });
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    function initApp() {
+      document.getElementById('item-zone').innerHTML = MAP_ZONES.map(z => `<option value="${escapeHtml(z.id)}">${escapeHtml(z.id)}</option>`).join('');
+      updatePhotoPreview('');
+      setDisciplineFilter('ALL');
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          items = Array.isArray(parsed) ? parsed.map(normalizeItem) : [...DEFAULT_ITEMS];
+        } else {
+          items = DEFAULT_ITEMS.map(i => ({ ...i }));
+          cacheLocal();
+        }
+      } catch (e) {
+        items = DEFAULT_ITEMS.map(i => ({ ...i }));
+      }
+      renderAll();
+
+      const cfg = getFbConfig();
+      if (cfg) connectCloud(cfg);
+    }
+
+    function renderAll() {
+      updateKPIs();
+      populateAssetFilter();
+      renderMapHotspots();
+      renderZonePills();
+      applyFilters();
+    }
+
+    // =========================================================================
+    // KPIs E MAPA
+    // =========================================================================
+    function updateKPIs() {
+      const pend = items.filter(isPending).length;
+      document.getElementById('kpi-total').textContent = items.length;
+      document.getElementById('kpi-am').textContent = items.length - pend;
+      document.getElementById('kpi-pend').textContent = pend ? `+${pend} pendente${pend > 1 ? 's' : ''}` : '';
+      document.getElementById('kpi-apagadas').textContent = items.filter(i => i.plateStatus === 'Apagada / Ilegível' || i.plateStatus === 'Sem Placa').length;
+      document.getElementById('kpi-am-hint').textContent = onlyPending ? 'mostrando só pendentes' : (pend ? 'toque p/ ver pendentes' : 'prontos p/ requisição');
+      document.getElementById('kpi-am-card').classList.toggle('border-amber-500', onlyPending);
+
+      const defs = [['Elétrica', 'Elé', 'text-amber-400'], ['Mecânica', 'Mec', 'text-sky-400'], ['Instrumentação', 'Ins', 'text-purple-400'], ['Lubrificação', 'Lub', 'text-emerald-400']];
+      document.getElementById('kpi-disciplinas').innerHTML = defs.map(([d, s, c]) => `
+        <button onclick="setDisciplineFilter('${d}')" class="bg-slate-950/80 border border-slate-800 hover:border-slate-600 rounded-lg py-1 cursor-pointer">
+          <span class="block text-xs font-bold ${c}">${items.filter(i => i.discipline === d).length}</span>
+          <span class="text-[10px] text-slate-500">${s}</span>
+        </button>`).join('');
+    }
+
+    function renderMapHotspots() {
+      const svgGroup = document.getElementById('svg-hotspots');
+      svgGroup.innerHTML = '';
+      const NS = 'http://www.w3.org/2000/svg';
+      MAP_ZONES.forEach(zone => {
+        const count = items.filter(i => i.zone === zone.id).length;
+        const isSelected = selectedZone === zone.id;
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'cursor-pointer');
+        g.setAttribute('role', 'button');
+        g.setAttribute('aria-label', `${zone.id}: ${count} itens`);
+        g.addEventListener('click', () => selectZone(isSelected ? 'ALL' : zone.id));
+
+        // área de toque maior (24px de raio) para o dedo no celular
+        const hit = document.createElementNS(NS, 'circle');
+        hit.setAttribute('cx', zone.x); hit.setAttribute('cy', zone.y); hit.setAttribute('r', '24'); hit.setAttribute('fill', 'transparent');
+        g.appendChild(hit);
+
+        if (isSelected || count > 0) {
+          const pulse = document.createElementNS(NS, 'circle');
+          pulse.setAttribute('cx', zone.x); pulse.setAttribute('cy', zone.y);
+          pulse.setAttribute('r', isSelected ? '20' : '15');
+          pulse.setAttribute('fill', isSelected ? '#f59e0b' : zone.color);
+          pulse.setAttribute('opacity', isSelected ? '0.45' : '0.25');
+          if (isSelected) pulse.setAttribute('class', 'hotspot-pulse');
+          g.appendChild(pulse);
+        }
+        const circle = document.createElementNS(NS, 'circle');
+        circle.setAttribute('cx', zone.x); circle.setAttribute('cy', zone.y);
+        circle.setAttribute('r', isSelected ? '15' : '13');
+        circle.setAttribute('fill', isSelected ? '#f59e0b' : '#0f172a');
+        circle.setAttribute('stroke', isSelected ? '#ffffff' : zone.color);
+        circle.setAttribute('stroke-width', isSelected ? '2.5' : '2');
+        g.appendChild(circle);
+
+        const text = document.createElementNS(NS, 'text');
+        text.setAttribute('x', zone.x); text.setAttribute('y', zone.y + 4);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', isSelected ? '#090d16' : '#ffffff');
+        text.setAttribute('font-size', '11'); text.setAttribute('font-weight', '800');
+        text.setAttribute('pointer-events', 'none');
+        text.textContent = count;
+        g.appendChild(text);
+        svgGroup.appendChild(g);
+      });
+    }
+
+    function renderZonePills() {
+      document.getElementById('zone-pills').innerHTML = MAP_ZONES.map((zone, idx) => {
+        const count = items.filter(i => i.zone === zone.id).length;
+        const active = selectedZone === zone.id;
+        return `
+          <button onclick="selectZoneIdx(${idx})"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-medium border transition flex items-center gap-1.5 cursor-pointer ${active ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold shadow-md shadow-amber-500/20' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'}">
+            <span class="w-2 h-2 rounded-full" style="background-color:${active ? '#090d16' : zone.color}"></span>
+            <span>${escapeHtml(zone.short)}</span>
+            <span class="px-1.5 rounded-md text-[10px] ${active ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-slate-400'}">${count}</span>
+          </button>`;
+      }).join('');
+    }
+    function selectZoneIdx(idx) {
+      const z = MAP_ZONES[idx];
+      selectZone(selectedZone === z.id ? 'ALL' : z.id);
+    }
+
+    function selectZone(zoneId) {
+      selectedZone = zoneId;
+      const badge = document.getElementById('active-zone-badge');
+      const all = selectedZone === 'ALL';
+      document.getElementById('btn-clear-zone').classList.toggle('hidden', all);
+      badge.classList.toggle('hidden', all);
+      if (!all) badge.textContent = `Local: ${selectedZone}`;
+      renderMapHotspots();
+      renderZonePills();
+      applyFilters();
+    }
+
+    // =========================================================================
+    // FILTROS E CARDS
+    // =========================================================================
+    function populateAssetFilter() {
+      const select = document.getElementById('filter-asset');
+      const currentVal = select.value;
+      const uniqueAssets = [...new Set(items.map(i => i.asset).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+      select.innerHTML = '<option value="ALL">Todos os equipamentos</option>' +
+        uniqueAssets.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+      select.value = uniqueAssets.includes(currentVal) ? currentVal : 'ALL';
+
+      const sugg = [...new Set([...BASE_ASSETS, ...uniqueAssets])];
+      document.getElementById('asset-suggestions').innerHTML = sugg.map(a => `<option value="${escapeHtml(a)}"></option>`).join('');
+    }
+
+    function setDisciplineFilter(disc) {
+      selectedDiscipline = disc;
+      document.querySelectorAll('.disc-btn').forEach(btn => {
+        btn.className = btn.dataset.disc === disc
+          ? 'disc-btn px-3 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer bg-amber-500 text-slate-950'
+          : 'disc-btn px-3 py-2 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      applyFilters();
+    }
+    function toggleAMFilter() {
+      onlyPending = !onlyPending;
+      document.getElementById('pend-badge').classList.toggle('hidden', !onlyPending);
+      updateKPIs();
+      applyFilters();
+    }
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      applyFilters();
+    }
+    function clearAllFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-asset').value = 'ALL';
+      document.getElementById('filter-plate').value = 'ALL';
+      if (onlyPending) toggleAMFilter();
+      setDisciplineFilter('ALL');
+      selectZone('ALL');
+    }
+
+    function applyFilters() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const terms = query.split(/\s+/).filter(Boolean);
+      const assetFilter = document.getElementById('filter-asset').value;
+      const plateFilter = document.getElementById('filter-plate').value;
+      const sortBy = document.getElementById('sort-by').value;
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !query);
+
+      const filtered = items.filter(item => {
+        if (selectedZone !== 'ALL' && item.zone !== selectedZone) return false;
+        if (selectedDiscipline !== 'ALL' && item.discipline !== selectedDiscipline) return false;
+        if (assetFilter !== 'ALL' && item.asset !== assetFilter) return false;
+        if (plateFilter !== 'ALL' && item.plateStatus !== plateFilter) return false;
+        if (onlyPending && !isPending(item)) return false;
+        if (terms.length) {
+          // cada palavra pode estar em qualquer campo: "solenoide 24" acha "Válvula Solenoide ... 24VCC"
+          const hay = `${item.amCode} ${item.name} ${item.model} ${item.asset} ${item.zone} ${item.discipline} ${item.notes}`.toLowerCase();
+          return terms.every(t => hay.includes(t));
+        }
+        return true;
+      });
+
+      const cmp = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { numeric: true });
+      if (sortBy === 'name') filtered.sort((a, b) => cmp(a.name, b.name));
+      else if (sortBy === 'am') filtered.sort((a, b) => cmp(a.amCode, b.amCode));
+      else if (sortBy === 'asset') filtered.sort((a, b) => cmp(a.asset, b.asset) || cmp(a.name, b.name));
+
+      lastFiltered = filtered;
+      renderItemsGrid(filtered);
+    }
+
+    function getDisciplineBadge(disc) {
+      return ({
+        'Elétrica': 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        'Mecânica': 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        'Instrumentação': 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+        'Lubrificação': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+      })[disc] || 'bg-slate-800 text-slate-300 border-slate-700';
+    }
+    function getPlateBadge(status) {
+      if (status === 'Apagada / Ilegível') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">⚠️ Placa Apagada</span>`;
+      if (status === 'Sem Placa') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">🚫 Sem Placa</span>`;
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">✅ Legível</span>`;
+    }
+
+    const ICON = {
+      eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+      edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+      dup: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><line x1="15.5" y1="13" x2="15.5" y2="18"/><line x1="13" y1="15.5" x2="18" y2="15.5"/>',
+      del: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+      copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
+    };
+    const svgIcon = (k, cls = 'w-4 h-4') => `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICON[k]}</svg>`;
+
+    function renderItemsGrid(list) {
+      const grid = document.getElementById('items-grid');
+      const empty = document.getElementById('empty-state');
+      document.getElementById('results-count').textContent = `Mostrando ${list.length} de ${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
+
+      if (list.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list.map(item => {
+        const id = escapeHtml(item.id);
+        const photo = safePhoto(item.photo);
+        const pend = isPending(item);
+        return `
+          <article class="bg-slate-900 border ${pend ? 'border-amber-500/40' : 'border-slate-800'} hover:border-slate-600 rounded-2xl overflow-hidden flex flex-col justify-between transition shadow-md">
+            <div>
+              <div class="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${getDisciplineBadge(item.discipline)}">${escapeHtml(item.discipline)}</span>
+                <div class="flex items-center gap-0.5">
+                  <button data-act="view" data-id="${id}" title="Ver detalhes" class="p-2 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition cursor-pointer">${svgIcon('eye')}</button>
+                  <button data-act="edit" data-id="${id}" title="Editar" class="p-2 rounded-lg text-slate-400 hover:text-amber-400 hover:bg-slate-800 transition cursor-pointer">${svgIcon('edit')}</button>
+                  <button data-act="dup" data-id="${id}" title="Duplicar para outro filtro" class="p-2 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-slate-800 transition cursor-pointer">${svgIcon('dup')}</button>
+                  <button data-act="del" data-id="${id}" title="Excluir" class="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition cursor-pointer">${svgIcon('del')}</button>
+                </div>
+              </div>
+              <div class="px-4 py-1 flex gap-3 items-start">
+                ${photo ? `<img src="${photo}" alt="" data-act="view" data-id="${id}" class="w-16 h-16 rounded-xl object-cover border border-slate-700 shrink-0 cursor-pointer hover:opacity-90 transition" />` : ''}
+                <div class="min-w-0 flex-1">
+                  <h3 data-act="view" data-id="${id}" class="text-sm font-bold text-white leading-snug line-clamp-2 cursor-pointer hover:text-amber-400 transition">${escapeHtml(item.name)}</h3>
+                  <p class="text-xs text-slate-400 mt-1 truncate"><span class="text-slate-500">Modelo/PN:</span> <span class="text-slate-200 font-medium">${escapeHtml(item.model || 'Não informado')}</span></p>
+                </div>
+              </div>
+              <div class="px-4 pt-2.5 pb-3 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-medium truncate max-w-full">🏭 ${escapeHtml(item.asset)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-800/70 text-sky-300 font-medium">📍 ${escapeHtml(item.zone)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  ${getPlateBadge(item.plateStatus)}
+                  ${item.updatedAt ? `<span class="text-[10px] text-slate-500">atualizado ${fmtDate(item.updatedAt)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="px-4 py-2.5 bg-slate-950/90 border-t border-slate-800 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">Código AM (SAP)</span>
+                <span class="font-mono text-sm font-extrabold ${pend ? 'text-amber-300 italic' : 'text-amber-400'} tracking-wide break-all">${escapeHtml(item.amCode || '—')}</span>
+              </div>
+              <button data-act="copy" data-id="${id}" ${pend ? 'disabled' : ''}
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 border border-slate-700 hover:border-amber-400 transition cursor-pointer active:scale-95 disabled:opacity-40 disabled:pointer-events-none shrink-0">
+                ${svgIcon('copy', 'w-3.5 h-3.5')} Copiar AM
+              </button>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    // Um único ouvinte para todos os botões dos cards (sem código AM dentro de onclick)
+    document.getElementById('items-grid').addEventListener('click', e => {
+      const el = e.target.closest('[data-act]');
+      if (!el) return;
+      const id = el.dataset.id;
+      const act = el.dataset.act;
+      if (act === 'view') openDetailModal(id);
+      else if (act === 'edit') openItemModal(id);
+      else if (act === 'dup') openItemModal(id, true);
+      else if (act === 'del') confirmDelete(id);
+      else if (act === 'copy') copyAMById(id);
+    });
+    function copyAMById(id) {
+      const item = items.find(i => i.id === id);
+      if (item) copyText(item.amCode, `Código AM "${item.amCode}" copiado!`);
+    }
+
+    // =========================================================================
+    // CADASTRO / EDIÇÃO / DUPLICAÇÃO
+    // =========================================================================
+    function openItemModal(itemId = null, duplicate = false) {
+      const form = document.getElementById('item-form');
+      form.reset();
+      currentPhotoBase64 = '';
+      document.getElementById('item-photo-input').value = '';
+      updatePhotoPreview('');
+      document.getElementById('am-hint').classList.add('hidden');
+      const title = document.getElementById('modal-title');
+      const item = itemId ? items.find(i => i.id === itemId) : null;
+
+      if (item) {
+        title.textContent = duplicate ? 'Duplicar Componente (troque o Ativo/Filtro)' : 'Editar Componente Mapeado';
+        document.getElementById('item-id').value = duplicate ? '' : item.id;
+        document.getElementById('item-am').value = item.amCode;
+        document.getElementById('item-discipline').value = item.discipline;
+        document.getElementById('item-name').value = item.name;
+        document.getElementById('item-asset').value = duplicate ? '' : item.asset;
+        document.getElementById('item-zone').value = item.zone;
+        document.getElementById('item-model').value = item.model || '';
+        document.getElementById('item-plate').value = item.plateStatus || 'Apagada / Ilegível';
+        document.getElementById('item-notes').value = item.notes || '';
+        currentPhotoBase64 = safePhoto(item.photo);
+        updatePhotoPreview(currentPhotoBase64);
+      } else {
+        title.textContent = 'Cadastrar Componente Mapeado';
+        document.getElementById('item-id').value = '';
+        if (selectedZone !== 'ALL') document.getElementById('item-zone').value = selectedZone;
+        if (selectedDiscipline !== 'ALL') document.getElementById('item-discipline').value = selectedDiscipline;
+        const af = document.getElementById('filter-asset').value;
+        if (af !== 'ALL') document.getElementById('item-asset').value = af;
+      }
+      document.getElementById('item-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById(duplicate ? 'item-asset' : 'item-am').focus(), 50);
+    }
+    function closeItemModal() { document.getElementById('item-modal').classList.add('hidden'); }
+
+    // Aviso imediato se o código AM já existe na base
+    function findAMDuplicates(code, exceptId) {
+      const c = String(code || '').trim().toLowerCase();
+      if (!c || isPending({ amCode: c })) return [];
+      return items.filter(i => i.id !== exceptId && String(i.amCode).trim().toLowerCase() === c);
+    }
+    function checkAMHint() {
+      const dups = findAMDuplicates(document.getElementById('item-am').value, document.getElementById('item-id').value);
+      const hint = document.getElementById('am-hint');
+      if (dups.length) {
+        hint.textContent = `Já usado em: ${dups.slice(0, 2).map(d => `${d.name} (${d.asset})`).join('; ')}${dups.length > 2 ? '…' : ''}`;
+        hint.classList.remove('hidden');
+      } else hint.classList.add('hidden');
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const MAX = 640;
+          let w = img.width, h = img.height;
+          if (w > h && w > MAX) { h = Math.round(h * MAX / w); w = MAX; }
+          else if (h >= w && h > MAX) { w = Math.round(w * MAX / h); h = MAX; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          updatePhotoPreview(currentPhotoBase64);
+          showToast('Foto anexada e otimizada!', 'success');
+        };
+        img.onerror = () => showToast('Formato de imagem não suportado neste navegador.', 'error');
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function updatePhotoPreview(base64) {
+      const box = document.getElementById('photo-preview-box');
+      const p = safePhoto(base64);
+      box.innerHTML = p
+        ? `<img src="${p}" class="w-full h-full object-cover" alt="Pré-visualização" />`
+        : `<svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`;
+      document.getElementById('remove-photo-btn').classList.toggle('hidden', !p);
+    }
+    function clearPhoto() {
+      currentPhotoBase64 = '';
+      document.getElementById('item-photo-input').value = '';
+      updatePhotoPreview('');
+    }
+
+    function saveItem(event) {
+      event.preventDefault();
+      const id = document.getElementById('item-id').value;
+      const old = id ? items.find(i => i.id === id) : null;
+      const newItem = {
+        id: id || ('item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+        amCode: document.getElementById('item-am').value.trim(),
+        discipline: document.getElementById('item-discipline').value,
+        name: document.getElementById('item-name').value.trim(),
+        asset: document.getElementById('item-asset').value.trim(),
+        zone: document.getElementById('item-zone').value,
+        model: document.getElementById('item-model').value.trim(),
+        plateStatus: document.getElementById('item-plate').value,
+        notes: document.getElementById('item-notes').value.trim(),
+        photo: currentPhotoBase64,
+        updatedAt: today(),
+        ts: Date.now()
+      };
+
+      const doSave = () => {
+        storeItem(newItem, !old);
+        showToast(old ? 'Componente atualizado!' : 'Novo componente salvo no mapeamento!', 'success');
+        closeItemModal();
+      };
+
+      // Mesmo AM com descrição diferente costuma ser erro de digitação: pede confirmação
+      const dups = findAMDuplicates(newItem.amCode, newItem.id).filter(d => d.name.toLowerCase() !== newItem.name.toLowerCase());
+      if (dups.length) {
+        openConfirm('Código AM já usado em outra peça', `O AM ${newItem.amCode} já está em "${dups[0].name}" (${dups[0].asset}). Salvar mesmo assim?`, 'Salvar assim', doSave, 'amber');
+      } else doSave();
+    }
+
+    // =========================================================================
+    // DETALHES
+    // =========================================================================
+    function openDetailModal(itemId) {
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      const photo = safePhoto(item.photo);
+      const id = escapeHtml(item.id);
+      document.getElementById('detail-modal-content').innerHTML = `
+        ${photo ? `<div class="bg-slate-950 max-h-80 overflow-hidden flex items-center justify-center border-b border-slate-800"><img src="${photo}" alt="" class="w-full h-auto max-h-80 object-contain" /></div>` : ''}
+        <div class="p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${getDisciplineBadge(item.discipline)}">${escapeHtml(item.discipline)}</span>
+                ${getPlateBadge(item.plateStatus)}
+              </div>
+              <h3 class="text-lg font-extrabold text-white leading-snug">${escapeHtml(item.name)}</h3>
+            </div>
+            <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 cursor-pointer shrink-0" aria-label="Fechar">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Código AM do SAP</span>
+              <span class="font-mono text-xl font-extrabold text-amber-400 break-all">${escapeHtml(item.amCode || '—')}</span>
+            </div>
+            <button onclick="copyAMById('${id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer shrink-0">Copiar AM</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800"><span class="block text-slate-500 mb-0.5">Ativo / Filtro</span><span class="font-semibold text-slate-200">${escapeHtml(item.asset)}</span></div>
+            <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800"><span class="block text-slate-500 mb-0.5">Subconjunto</span><span class="font-semibold text-sky-300">${escapeHtml(item.zone)}</span></div>
+            <div class="col-span-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2">
+              <div class="min-w-0"><span class="block text-slate-500 mb-0.5">Fabricante / Modelo / Part Number</span><span class="font-mono font-semibold text-slate-200 break-all">${escapeHtml(item.model || 'Não informado')}</span></div>
+              ${item.model ? `<button onclick="copyModelById('${id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer shrink-0">Copiar</button>` : ''}
+            </div>
+          </div>
+          ${item.notes ? `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-xs text-slate-300 whitespace-pre-line"><span class="block text-[11px] font-bold text-slate-400 mb-1">Observações de Campo:</span>${escapeHtml(item.notes)}</div>` : ''}
+          ${item.updatedAt ? `<p class="text-[11px] text-slate-500">Última atualização: ${fmtDate(item.updatedAt)}</p>` : ''}
+          <div class="flex justify-end gap-2 pt-1 flex-wrap">
+            <button onclick="closeDetailModal(); openItemModal('${id}', true)" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 transition cursor-pointer">Duplicar p/ outro filtro</button>
+            <button onclick="closeDetailModal(); openItemModal('${id}')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-400 transition cursor-pointer">Editar</button>
+          </div>
+        </div>`;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+    function copyModelById(id) {
+      const item = items.find(i => i.id === id);
+      if (item && item.model) copyText(item.model, 'Modelo / PN copiado!');
+    }
+    function closeDetailModal() { document.getElementById('detail-modal').classList.add('hidden'); }
+
+    // =========================================================================
+    // CONFIRMAÇÃO / EXCLUSÃO / EXEMPLOS
+    // =========================================================================
+    function openConfirm(title, message, yesLabel, onYes, tone = 'rose') {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const yes = document.getElementById('confirm-yes-btn');
+      yes.textContent = yesLabel;
+      yes.className = tone === 'amber'
+        ? 'px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer'
+        : 'px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer';
+      yes.onclick = () => { closeModal('confirm-modal'); onYes(); };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function closeConfirmModal() { closeModal('confirm-modal'); }
+
+    function confirmDelete(itemId) {
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      openConfirm('Remover item mapeado?', `Excluir "${item.name}" (AM: ${item.amCode})${cloud ? ' para toda a equipe' : ''}?`, 'Excluir', () => {
+        removeItem(itemId);
+        showToast('Item removido do mapeamento.', 'info');
+      });
+    }
+
+    function resetDemoData() {
+      if (cloud) { showToast('No modo nuvem isso apagaria os dados da equipe; desativado.', 'error'); return; }
+      openConfirm('Restaurar exemplos iniciais?', 'Isso substitui a lista deste aparelho pelos 5 exemplos. Salve um backup antes, se precisar.', 'Restaurar', () => {
+        items = DEFAULT_ITEMS.map(i => ({ ...i }));
+        cacheLocal();
+        renderAll();
+        showToast('Exemplos iniciais restaurados!', 'success');
+      });
+    }
+
+    // =========================================================================
+    // EXPORTAÇÃO E BACKUP
+    // =========================================================================
+    const EXPORT_HEADERS = ['Codigo_AM_SAP', 'Disciplina', 'Ativo_Equipamento', 'Subconjunto_Local', 'Descricao_Tecnica', 'Fabricante_Modelo_PN', 'Status_Placa_Campo', 'Observacoes', 'Data_Atualizacao'];
+    function exportRows() {
+      const src = document.getElementById('export-filtered').checked ? lastFiltered : items;
+      return src.map(i => [i.amCode, i.discipline, i.asset, i.zone, i.name, i.model || '', i.plateStatus || '', i.notes || '', fmtDate(i.updatedAt)]);
+    }
+    function openExportModal() {
+      document.getElementById('export-filtered-count').textContent = lastFiltered.length;
+      document.getElementById('export-all-count').textContent = items.length;
+      document.getElementById('export-filtered').checked = lastFiltered.length > 0 && lastFiltered.length < items.length;
+      document.getElementById('export-modal').classList.remove('hidden');
+    }
+    function exportCSV() {
+      const rows = exportRows();
+      if (!rows.length) { showToast('Não há itens para exportar.', 'error'); return; }
+      // Código AM com ="..." para o Excel não comer zeros à esquerda nem virar notação científica
+      const esc = (f, i) => i === 0 && /^\d+$/.test(f) ? `="${f}"` : `"${String(f).replace(/"/g, '""')}"`;
+      const csv = '﻿' + [EXPORT_HEADERS.join(';'), ...rows.map(r => r.map(esc).join(';'))].join('\r\n');
+      const ok = downloadBlob(csv, 'text/csv;charset=utf-8;', `MapaAM_SAP_PCM_${today()}.csv`);
+      showToast(ok ? 'Planilha CSV gerada! Se não baixar, use "Copiar tabela".' : 'Download bloqueado. Use "Copiar tabela".', ok ? 'success' : 'error');
+    }
+    function copyTableTSV() {
+      const rows = exportRows();
+      if (!rows.length) { showToast('Não há itens para copiar.', 'error'); return; }
+      const clean = v => String(v).replace(/[\t\r\n]+/g, ' ');
+      const tsv = [EXPORT_HEADERS, ...rows].map(r => r.map(clean).join('\t')).join('\n');
+      copyText(tsv, `${rows.length} linhas copiadas — cole no Excel.`);
+    }
+    function exportJSON() {
+      const ok = downloadBlob(JSON.stringify(items, null, 2), 'application/json', `Backup_MapaAM_${today()}.json`);
+      showToast(ok ? 'Backup completo (.json) gerado!' : 'Download bloqueado neste visualizador.', ok ? 'success' : 'error');
+    }
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        let imported;
+        try { imported = JSON.parse(e.target.result); } catch (err) { showToast('Erro ao ler o arquivo JSON.', 'error'); event.target.value = ''; return; }
+        if (!Array.isArray(imported)) { showToast('Arquivo de backup inválido.', 'error'); event.target.value = ''; return; }
+        const list = imported.map(normalizeItem).filter(i => i.name);
+        const msg = cloud
+          ? `${list.length} itens serão enviados para a nuvem (itens com o mesmo id são atualizados; os demais da equipe continuam).`
+          : `A lista deste aparelho (${items.length} itens) será substituída por ${list.length} itens do backup.`;
+        openConfirm('Restaurar backup?', msg, 'Restaurar', async () => {
+          if (cloud && db) {
+            try { await uploadMany(list); showToast(`${list.length} itens enviados para a nuvem!`, 'success'); }
+            catch (err) { showToast('Falhou ao enviar: ' + (err.code || err.message), 'error'); }
+          } else {
+            items = list;
+            cacheLocal();
+            renderAll();
+            showToast(`${list.length} itens restaurados!`, 'success');
+          }
+        }, 'amber');
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleBackupMenu() { document.getElementById('backup-dropdown').classList.toggle('hidden'); }
+    window.addEventListener('click', e => {
+      const dd = document.getElementById('backup-dropdown');
+      if (!dd.classList.contains('hidden') && !e.target.closest('#backup-wrap')) dd.classList.add('hidden');
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      ['confirm-modal', 'detail-modal', 'export-modal', 'settings-modal', 'item-modal'].some(id => {
+        const el = document.getElementById(id);
+        if (!el.classList.contains('hidden')) { el.classList.add('hidden'); return true; }
+        return false;
+      });
+    });
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = { success: 'bg-emerald-600 border-emerald-400', error: 'bg-rose-600 border-rose-400', info: 'bg-slate-800 border-slate-600' };
+      toast.className = `px-4 py-3 rounded-xl border shadow-2xl text-sm font-semibold text-white pointer-events-auto transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(8px)'; setTimeout(() => toast.remove(), 300); }, type === 'error' ? 4500 : 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
