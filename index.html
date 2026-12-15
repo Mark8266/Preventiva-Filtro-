@@ -318,8 +318,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.
 /* ---------- Boot ---------- */
 async function init(){
  try{
-  const cfg=typeof __firebase_config!=='undefined'?JSON.parse(__firebase_config):null;if(!cfg)throw new Error('sem config');
-  const appId=typeof __app_id!=='undefined'?__app_id:'anglo-preventiva-filtros',B='https://www.gstatic.com/firebasejs/11.6.1/';
+  const cfg={
+   apiKey:"AIzaSyD3JMYMp3u56cS5vOAF3NYlppn4QY4Bmr4",
+   authDomain:"preventiva-filtros-2103d.firebaseapp.com",
+   projectId:"preventiva-filtros-2103d",
+   storageBucket:"preventiva-filtros-2103d.firebasestorage.app",
+   messagingSenderId:"761241938248",
+   appId:"1:761241938248:web:cb95d7899705d41befab7d"
+  };
+  const appId='anglo-preventiva-filtros',B='https://www.gstatic.com/firebasejs/11.6.1/';
   const [ap,au,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
   const app=ap.initializeApp(cfg),auth=au.getAuth(app),db=fs.getFirestore(app);
   if(typeof __initial_auth_token!=='undefined'&&__initial_auth_token)await au.signInWithCustomToken(auth,__initial_auth_token);else await au.signInAnonymously(auth);
