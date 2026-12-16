@@ -258,7 +258,7 @@ function report(){
  <h3 style="margin-top:14px">Registro fotográfico (${ph.length})</h3>${ph.length?`<div class="ph">${ph.map(q=>`<figure><div class="mu" style="padding:4px 6px"><b>${esc(q.st)}</b></div><img src="${q.dataUrl}" alt="Evidência"><figcaption>${esc(q.caption||'Evidência registrada em campo')}<div class="mu">${esc(q.by||'-')} • ${esc(q.ts||'')}</div></figcaption></figure>`).join('')}</div>`:'<div class="mu">Nenhuma evidência anexada.</div>'}
  <div class="grid" style="margin-top:18px"><div style="border-bottom:1px solid var(--bd);padding-bottom:4px"><b>${esc((r.technicians||[]).join(' / ')||'Equipe executante')}</b><div class="mu">Técnicos executantes</div></div><div style="border-bottom:1px solid var(--bd);padding-bottom:4px"><b>${r.completedAt?`Encerrado em ${esc(new Date(r.completedAt).toLocaleString('pt-BR'))} por ${esc(r.completedBy||'')}`:'Aguardando encerramento'}</b><div class="mu">Validação digital • Anglo American</div></div></div></div>`;
 }
-function render(){const m={home,editor,report}[st.view];$('#root').innerHTML=m();const ps=$('#saved');ps.textContent='Compressão: '+(st.saved<1048576?Math.round(st.saved/1024)+' KB':(st.saved/1048576).toFixed(1)+' MB')}
+function render(){const m={home,editor,report}[st.view];$('#root').innerHTML=m();if(st.view!=='editor')loadPdfLib().catch(()=>{});const ps=$('#saved');ps.textContent='Compressão: '+(st.saved<1048576?Math.round(st.saved/1024)+' KB':(st.saved/1048576).toFixed(1)+' MB')}
 function updatePhotoBox(){const b=$('#pbox'),r=cur();if(b&&r&&st.view==='editor')b.outerHTML=photoBox(r,S[st.si],r.status==='completed')}
 
 /* ---------- Photos ---------- */
@@ -296,14 +296,107 @@ function ensureTech(then){
  const go=()=>{const v=$('#tin').value.trim();if(!v)return toast('Informe o nome do técnico.','warning');setTech(v);closeModal();then()};
  $('#tok').onclick=go;$('#tin').onkeydown=e=>{if(e.key==='Enter')go()};
 }
-function share(r,kind){
+function shareLines(r,kind){
  const e=evalR(r),al=alertsOf(r),T=(s,i,k)=>g(r,s,i,k)||'-',url=location.href.split('#')[0];
  const L=[`ANGLO AMERICAN — PREVENTIVA DE FILTRO`,`Filtro: ${r.filterName}`,`Preventiva: ${r.periodicity} dias`,`Data: ${brDate(r.date)}`,`Status: ${r.status==='completed'?'CONCLUÍDO (100%)':`EM ANDAMENTO (${e.percent}%)`}`,`Equipe: ${(r.technicians||[]).join(', ')||'-'}`,`Bloqueio: ${r.bloqueioPor||'-'}`,'',
  `Válvulas on/off (${S.find(q=>q.id==='sec_teste_valvulas').items.ids.length} KPV): ${(()=>{const S4=S.find(q=>q.id==='sec_teste_valvulas'),bad=S4.items.ids.filter(i=>S4.items.f.some(f=>{const v=g(r,S4.id,i,f.k);const o=f.o.find(q=>q[0]===v);return o&&o[2]==='r'}));return bad.length?'com falha em '+bad.join(', '):'sem falhas registradas'})()}`,`KPV125 / 225 / 325 (0-100%): 0%=[${T('sec_kpv_proporcionais','KPV125','curso0')}/${T('sec_kpv_proporcionais','KPV225','curso0')}/${T('sec_kpv_proporcionais','KPV325','curso0')}] | 100%=[${T('sec_kpv_proporcionais','KPV125','curso100')}/${T('sec_kpv_proporcionais','KPV225','curso100')}/${T('sec_kpv_proporcionais','KPV325','curso100')}]`,`TSH X11.1 (termistor): ${T('sec_paineis','X11.1','tshSetpoint')} °C — ${T('sec_paineis','X11.1','tsh')}`,`FT101: Qmax=${T('sec_ft101',0,'qmax')} | EPROM=${T('sec_ft101',0,'eprom')} | Loop=${T('sec_ft101',0,'malhaStatus')}`,`FT129: Qmax=${T('sec_ft129',0,'qmax')} | EPROM=${T('sec_ft129',0,'eprom')} | Loop=${T('sec_ft129',0,'malhaStatus')}`,`FT130: Qmax=${T('sec_ft130',0,'qmax')} | EPROM=${T('sec_ft130',0,'eprom')} | Loop=${T('sec_ft130',0,'malhaStatus')}`,`Tratamento de Ar: Limpo=${T('sec_tratamento_ar',0,'limpo')} | Vazamento=${T('sec_tratamento_ar',0,'vazamentos')} | Funcional=${T('sec_tratamento_ar',0,'funcional')}`,`Climatizador: ${T('sec_climatizador',0,'acao')} (SP ${T('sec_climatizador',0,'setpoint')} °C)`,`Segurança: ${T('sec_seguranca',0,'emergencia')} / ${T('sec_seguranca',0,'porta1')} / ${T('sec_seguranca',0,'porta2')}`,''];
  if(al.length)L.push('⚠ ALERTA PARA A MECÂNICA:',...al.map(a=>'- '+a),'');
- L.push(`Obs. gerais: ${T('sec_obs_gerais',0,'texto')}`,'',kind==='wa'?`Relatório: ${url}`:'Para o PDF com as fotos, use "Baixar / Salvar PDF" no sistema.');
+ L.push(`Obs. gerais: ${T('sec_obs_gerais',0,'texto')}`,'',kind==='wa'?`Relatório completo com fotos no PDF anexo. Sistema: ${url}`:'Relatório completo com fotos no PDF anexo.');
+ return L;
+}
+const subjectOf=r=>`[Anglo American] Preventiva ${r.periodicity} dias - ${r.filterName} (${brDate(r.date)})`;
+function share(r,kind,L){
+ L=L||shareLines(r,kind);
  if(kind==='wa')open('https://api.whatsapp.com/send?text='+encodeURIComponent(L.join('\n')),'_blank','noopener,noreferrer');
- else location.href=`mailto:?subject=${encodeURIComponent(`[Anglo American] Preventiva ${r.periodicity} dias - ${r.filterName} (${brDate(r.date)})`)}&body=${encodeURIComponent(L.join('\n'))}`;
+ else location.href=`mailto:?subject=${encodeURIComponent(subjectOf(r))}&body=${encodeURIComponent(L.join('\n'))}`;
+}
+
+/* ---------- PDF do relatório (gerado no aparelho, com fotos) ---------- */
+const PDFLIB_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+let pdfLibP=null;
+function loadPdfLib(){if(window.PDFLib)return Promise.resolve(window.PDFLib);if(!pdfLibP)pdfLibP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=PDFLIB_URL;sc.onload=()=>ok(window.PDFLib);sc.onerror=()=>{pdfLibP=null;no(new Error('pdf-lib'))};document.head.appendChild(sc)});return pdfLibP}
+const pdfTxt=t=>String(t??'').replace(/[✓✔]/g,'').replace(/[⚠✕✖]/g,'').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/Ω/g,'Ohm').replace(/→/g,'->').replace(/[\u200b\ufe0f]/g,'').replace(/[^\x00-\xff–—‘’“”•…€]/g,'?').replace(/\s+/g,' ').trim();
+async function photosForPdf(r){
+ if(fb&&!st.ph[r.id]&&fb.getDocs){try{const q=await fb.getDocs(fb.pcol(r.id)),L=[];q.forEach(d=>{const v=d.data();if(IMG_OK.test(v.dataUrl||''))L.push({...v,id:d.id})});L.sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));return L}catch(e){return[]}}
+ return S.flatMap(s=>photosOf(r,s.id).map(q=>({...q,sec:s.id})));
+}
+async function buildPdf(r){
+ const {PDFDocument,StandardFonts,rgb}=await loadPdfLib();
+ const doc=await PDFDocument.create();doc.setTitle(pdfTxt(subjectOf(r)));doc.setAuthor('Anglo American - Preventiva Digital');
+ const F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold);
+ const W=595.28,H=841.89,M=36,CW=W-2*M,NAVY=rgb(.14,.16,.45),INK=rgb(.09,.13,.17),MUT=rgb(.36,.41,.48),LINE=rgb(.84,.87,.91),RED=rgb(.71,.14,.2),GRN=rgb(.11,.48,.31),BG=rgb(.95,.96,.97);
+ const e=evalR(r),al=alertsOf(r),p=+r.periodicity||56,done=r.status==='completed';
+ let pg,y;
+ const wrap=(t,f,sz,w)=>{const out=[];for(const para of String(t).split('\n')){let line='';for(const wd of para.split(' ')){const tryL=line?line+' '+wd:wd;if(f.widthOfTextAtSize(tryL,sz)<=w)line=tryL;else{if(line)out.push(line);line=wd;while(f.widthOfTextAtSize(line,sz)>w){let k=line.length;while(k>1&&f.widthOfTextAtSize(line.slice(0,k),sz)>w)k--;out.push(line.slice(0,k));line=line.slice(k)}}}out.push(line)}return out};
+ const newPage=()=>{pg=doc.addPage([W,H]);y=H-M;
+  pg.drawRectangle({x:0,y:H-6,width:W,height:6,color:NAVY});
+  pg.drawText('AngloAmerican',{x:M,y:H-M-4,size:15,font:FB,color:NAVY});
+  pg.drawText('Manutenção Preventiva - Instrumentação e Elétrica',{x:M,y:H-M-18,size:8.5,font:F,color:MUT});
+  const tag=pdfTxt(`${r.filterName} - ${p} dias - ${brDate(r.date)}`);pg.drawText(tag,{x:W-M-FB.widthOfTextAtSize(tag,9.5),y:H-M-4,size:9.5,font:FB,color:INK});
+  const stt=done?'RELATÓRIO CONCLUÍDO':`RASCUNHO (${e.percent}%)`;pg.drawText(stt,{x:W-M-F.widthOfTextAtSize(stt,8.5),y:H-M-18,size:8.5,font:F,color:done?GRN:RED});
+  pg.drawLine({start:{x:M,y:H-M-26},end:{x:W-M,y:H-M-26},thickness:1.2,color:NAVY});y=H-M-40};
+ const need=h=>{if(y-h<M+20)newPage()};
+ const text=(t,{f=F,sz=9,c=INK,x=M,w=CW,lh=1.3}={})=>{for(const ln of wrap(pdfTxt(t),f,sz,w)){need(sz*lh);pg.drawText(ln,{x,y:y-sz,size:sz,font:f,color:c});y-=sz*lh}};
+ newPage();
+ // identificação
+ const info=[['Filtro',r.filterName],['Plano',`${r.periodicity} dias`],['Data',brDate(r.date)],['Bloqueio por',r.bloqueioPor||'-'],['Executantes',(r.technicians||[]).join(', ')||'-'],['Status',done?`Concluído em ${r.completedAt?new Date(r.completedAt).toLocaleString('pt-BR'):''} por ${r.completedBy||''}`:`Em andamento (${e.percent}%)`]];
+ const colW=CW/3;info.forEach(([k,v],i)=>{const cx=M+(i%3)*colW,cy=y-Math.floor(i/3)*30;pg.drawText(pdfTxt(k).toUpperCase(),{x:cx,y:cy-8,size:7,font:FB,color:MUT});const vl=wrap(pdfTxt(v),FB,9.5,colW-8)[0]||'';pg.drawText(vl,{x:cx,y:cy-21,size:9.5,font:FB,color:INK})});
+ y-=Math.ceil(info.length/3)*30+6;
+ if(al.length){const lines=al.flatMap(a=>wrap('- '+pdfTxt(a),F,9,CW-16)),h=16+lines.length*12+8;need(h);pg.drawRectangle({x:M,y:y-h,width:CW,height:h,color:rgb(.99,.93,.93),borderColor:RED,borderWidth:1});pg.drawText('AÇÃO IMEDIATA - AVISAR A MECÂNICA',{x:M+8,y:y-14,size:9,font:FB,color:RED});let yy=y-28;lines.forEach(l=>{pg.drawText(l,{x:M+8,y:yy,size:9,font:F,color:INK});yy-=12});y-=h+8}
+ // seções
+ const val=(v,o)=>{if(!v&&v!==0)return{t:'Pendente',c:MUT};const tone=o?.find(q=>q[0]===v)?.[2];return{t:pdfTxt(v),c:tone==='r'?RED:tone==='g'?GRN:INK}};
+ const fieldLine=(lbl,v,o,x,w)=>{const L=pdfTxt(lbl)+': ',vv=val(v,o),lw=F.widthOfTextAtSize(L,8.5);if(lw+FB.widthOfTextAtSize(vv.t,8.5)<=w){need(12);pg.drawText(L,{x,y:y-8.5,size:8.5,font:F,color:MUT});pg.drawText(vv.t,{x:x+lw,y:y-8.5,size:8.5,font:FB,color:vv.c});y-=12}else{text(L,{sz:8.5,c:MUT,x,w});text(vv.t,{f:FB,sz:8.5,c:vv.c,x:x+10,w:w-10})}};
+ for(const s of S){
+  need(40);pg.drawRectangle({x:M,y:y-17,width:CW,height:17,color:BG});pg.drawRectangle({x:M,y:y-17,width:3,height:17,color:NAVY});
+  pg.drawText(wrap(pdfTxt(`${s.n}. ${s.t}`),FB,9.5,CW-14)[0],{x:M+9,y:y-12,size:9.5,font:FB,color:INK});y-=23;
+  if(s.obs){text(g(r,s.id,0,'texto')||'N/A',{x:M+6,w:CW-12});y-=6;continue}
+  (s.f||[]).filter(f=>act(f,p)).forEach(f=>fieldLine(f.l,g(r,s.id,0,f.k),f.o,M+6,CW-12));
+  if(s.items){const cols=CW>400?2:1,cw2=(CW-12)/cols;let col=0,rowTop=y,rowMin=y;
+   for(const i of s.items.ids){const fs2=fOf(s,i).filter(f=>act(f,p));const est=14+fs2.length*12;
+    if(col===0){need(est);rowTop=y;rowMin=y}
+    const x0=M+6+col*cw2;y=rowTop;text(lab(s,i),{f:FB,sz:9,x:x0,w:cw2-10});fs2.forEach(f=>fieldLine(f.l,g(r,s.id,i,f.k),f.o,x0+4,cw2-14));
+    rowMin=Math.min(rowMin,y);col=(col+1)%cols;y=col===0?rowMin-4:rowTop;
+    if(col===0){pg.drawLine({start:{x:M+6,y:y+2},end:{x:W-M-6,y:y+2},thickness:.4,color:LINE})}}
+   if(col!==0)y=rowMin-4}
+  const ob=g(r,s.id,0,'obs');if(ob)text('Observações: '+ob,{sz:8.5,c:INK,x:M+6,w:CW-12});
+  y-=6}
+ // fotos
+ const ph=(await photosForPdf(r)).filter(q=>IMG_OK.test(q.dataUrl||''));
+ if(ph.length){newPage();text(`Registro fotográfico (${ph.length})`,{f:FB,sz:11});y-=4;
+  const gw=(CW-12)/2,gh=190;let col=0;
+  for(const q of ph){let img;try{img=await doc.embedJpg(q.dataUrl)}catch(err){continue}
+   if(col===0)need(gh+34);const x0=M+col*(gw+12);const sc=Math.min(gw/img.width,gh/img.height),iw=img.width*sc,ih=img.height*sc;
+   pg.drawRectangle({x:x0,y:y-gh,width:gw,height:gh,color:BG});pg.drawImage(img,{x:x0+(gw-iw)/2,y:y-gh+(gh-ih)/2,width:iw,height:ih});
+   const sec=S.find(z=>z.id===q.sec);const cap=pdfTxt(`${sec?sec.n+'. '+sec.t:''}${q.caption?' - '+q.caption:''}`);
+   pg.drawText(wrap(cap,FB,7.5,gw)[0]||'',{x:x0,y:y-gh-10,size:7.5,font:FB,color:INK});pg.drawText(pdfTxt(`${q.by||'-'} - ${q.ts||''}`),{x:x0,y:y-gh-20,size:7,font:F,color:MUT});
+   col=(col+1)%2;if(col===0)y-=gh+30}
+ }
+ // rodapé
+ const pages=doc.getPages();pages.forEach((pp,i)=>{const t=`ID ${pdfTxt(r.id)} - Página ${i+1} de ${pages.length}`;pp.drawText(t,{x:W-M-F.widthOfTextAtSize(t,7),y:18,size:7,font:F,color:MUT});pp.drawText('Preventiva Digital - Filtros Cerâmicos 2211-FL',{x:M,y:18,size:7,font:F,color:MUT})});
+ return doc.save();
+}
+const pdfName=r=>`Preventiva_${String(r.filterName).replace(/[^\w-]+/g,'_')}_${r.periodicity}d_${r.date||''}.pdf`;
+function dlFile(file){const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+let pdfBusy=false;
+async function sendPdf(r,kind){
+ if(pdfBusy)return;pdfBusy=true;toast('Gerando o PDF do relatório…');
+ let file;
+ try{const bytes=await buildPdf(r);file=new File([bytes],pdfName(r),{type:'application/pdf'})}
+ catch(err){console.error(err);pdfBusy=false;toast('Não consegui gerar o PDF (sem internet?). Enviando só o resumo.','warning');return share(r,kind)}
+ pdfBusy=false;
+ const L=shareLines(r,kind),data={files:[file],title:subjectOf(r),text:L.join('\n')};
+ const canFiles=navigator.canShare&&navigator.canShare({files:[file]});
+ if(canFiles){
+  try{await navigator.share(data);return}
+  catch(err){if(err&&err.name==='AbortError')return;
+   // o navegador pediu um novo toque para compartilhar
+   openModal(`${mh('PDF pronto')}<div class="bdy"><div class="mu">${esc(file.name)}</div><div class="mu">Toque para escolher ${kind==='wa'?'o WhatsApp':'o aplicativo de e-mail'} e enviar o PDF.</div><div class="row"><button class="b pri" id="pdfgo">${kind==='wa'?'Enviar no WhatsApp':'Enviar por e-mail'}</button><button class="b" id="pdfdl">Só baixar</button></div></div>`,'#pdfgo');
+   $('#pdfgo').onclick=async()=>{closeModal();try{await navigator.share(data)}catch(e2){if(e2&&e2.name!=='AbortError'){dlFile(file);share(r,kind,L)}}};
+   $('#pdfdl').onclick=()=>{closeModal();dlFile(file)};return}
+ }
+ // computador ou navegador sem compartilhamento de arquivos: baixa o PDF e abre a mensagem para anexar
+ dlFile(file);toast('PDF baixado. Anexe o arquivo na mensagem que vai abrir.','success');
+ setTimeout(()=>share(r,kind,L),600);
 }
 const A={
  close:closeModal,
@@ -333,8 +426,8 @@ const A={
   $('#cok').onclick=async()=>{mut(['completedAt'],new Date().toISOString());mut(['completedBy'],st.tech||'Equipe');mut(['status'],'completed',false);closeModal();await flush();st.view='report';render();toast('Relatório encerrado!','success')}},
  reopen(el){const r=cur();if(!r)return;mut(['status'],'in_progress',false,true);mut(['completedAt'],null,false,true);flush();st.view='editor';render();toast('Relatório reaberto.')},
  print(){print()},
- wa(el){const r=st.reports.find(q=>q.id===el.dataset.id)||cur();if(r)share(r,'wa')},
- mail(el){const r=st.reports.find(q=>q.id===el.dataset.id)||cur();if(r)share(r,'mail')},
+ wa(el){const r=st.reports.find(q=>q.id===el.dataset.id)||cur();if(r)sendPdf(r,'wa')},
+ mail(el){const r=st.reports.find(q=>q.id===el.dataset.id)||cur();if(r)sendPdf(r,'mail')},
  async copy(){const u=location.href;try{await navigator.clipboard.writeText(u);toast('Link copiado!','success')}catch{const i=$('#lnk');i?.select();toast('Selecione e copie o link do campo.','warning')}},
  invite(){const u=location.href,r=cur(),msg=`*ANGLO AMERICAN — PREVENTIVA EM EQUIPE*${r?`\nFiltro: ${r.filterName} • ${r.periodicity} dias • ${brDate(r.date)}`:''}\n\nEntre pelo link, informe seu nome e abra a preventiva "Em andamento":\n${u}`;
   openModal(`${mh('Convidar equipe')}<div class="bdy"><div class="mu">Todos podem preencher itens diferentes e anexar fotos ao mesmo tempo.</div><div class="row"><button class="b pri" data-a="copy">Copiar link</button><a class="b grn" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(msg)}">Enviar no WhatsApp</a></div><div class="row"><div id="qr" style="background:#fff;padding:8px;border-radius:10px"></div><input id="lnk" type="text" readonly value="${esc(u)}" style="flex:1;min-width:180px"></div></div>`);
@@ -366,7 +459,7 @@ async function init(){
   const app=ap.initializeApp(cfg),auth=au.getAuth(app),db=fs.getFirestore(app);
   if(typeof __initial_auth_token!=='undefined'&&__initial_auth_token)await au.signInWithCustomToken(auth,__initial_auth_token);else await au.signInAnonymously(auth);
   const base=['artifacts',appId,'public','data','preventive_reports'];
-  fb={d:id=>fs.doc(db,...base,id),pd:(id,p)=>fs.doc(db,...base,id,'photos',p),pcol:id=>fs.collection(db,...base,id,'photos'),FieldPath:fs.FieldPath,updateDoc:fs.updateDoc,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,onSnapshot:fs.onSnapshot};
+  fb={d:id=>fs.doc(db,...base,id),pd:(id,p)=>fs.doc(db,...base,id,'photos',p),pcol:id=>fs.collection(db,...base,id,'photos'),FieldPath:fs.FieldPath,updateDoc:fs.updateDoc,setDoc:fs.setDoc,deleteDoc:fs.deleteDoc,onSnapshot:fs.onSnapshot,getDocs:fs.getDocs};
   fs.onSnapshot(fs.collection(db,...base),s=>{
    const prev=cur()?.updatedAt,L=[];s.forEach(d=>{if(ID_OK.test(d.id))L.push({...d.data(),id:d.id})});
    L.sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));st.reports=L;
