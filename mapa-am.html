@@ -49,9 +49,9 @@
     header.sticky h1 { color: #ffffff !important; }
     header.sticky h1 span { color: #8db6f2 !important; }
     header.sticky p { color: #9aa7b8 !important; }
-    header.sticky button.bg-slate-800, header.sticky button.bg-slate-800 * { background-color: #263241; border-color: #3a4758 !important; color: #e9eef5 !important; }
-    header.sticky button.bg-slate-800 *:not(svg) { background-color: transparent; }
-    header.sticky button.bg-slate-800:hover { border-color: #5b6a7e !important; }
+    header.sticky :is(button,a).bg-slate-800, header.sticky :is(button,a).bg-slate-800 * { background-color: #263241; border-color: #3a4758 !important; color: #e9eef5 !important; }
+    header.sticky :is(button,a).bg-slate-800 *:not(svg) { background-color: transparent; }
+    header.sticky :is(button,a).bg-slate-800:hover { border-color: #5b6a7e !important; }
     header.sticky #sync-dot { background-color: #8391a3; }
     header.sticky #sync-dot.bg-emerald-400 { background-color: #34c27e !important; }
     header.sticky #sync-dot.bg-amber-400 { background-color: #e0a030 !important; }
@@ -86,6 +86,10 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <a href="inicio.html" title="Voltar ao menu" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z"/></svg>
+          <span class="hidden sm:inline">Início</span>
+        </a>
         <button onclick="openExportModal()" title="Gerar planilha para enviar ao PCM" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Planilha PCM</span>
