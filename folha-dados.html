@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Folha de Dados – Instrumentos dos Filtros Cerâmicos</title>
+<meta name="theme-color" content="#0b1120" />
+<style>
+  :root {
+    --bg: #0b1120; --panel: #111a2e; --panel2: #16223b; --line: #24324f; --line2: #334366;
+    --tx: #e8eef8; --tx2: #a6b3c9; --tx3: #71819d;
+    --amber: #f5a524; --amber2: #ffc861; --ok: #22c38e; --err: #f2566b; --sky: #4cc3f5;
+    --r: 14px;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "JetBrains Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--tx); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  input, select, textarea, button { font: inherit; color: inherit; }
+  input, select, textarea { font-size: 16px; } /* evita zoom no iPhone */
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+  .mono { font-family: var(--mono); }
+
+  header.top { position: sticky; top: 0; z-index: 20; background: rgba(13,20,36,.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 1100px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .brand { display: flex; gap: 10px; align-items: center; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--amber), #e86a1a); display: grid; place-items: center; color: #111; font-weight: 900; font-size: 13px; letter-spacing: -.5px; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
+  .brand h1 span { color: var(--amber); }
+  .brand p { margin: 0; font-size: 12px; color: var(--tx2); }
+  .sync { display: inline-flex; gap: 6px; align-items: center; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px; background: var(--panel2); border: 1px solid var(--line); color: var(--tx2); margin-left: 6px; vertical-align: middle; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tx3); }
+  .dot.online { background: var(--ok); } .dot.offline { background: var(--amber); } .dot.error { background: var(--err); }
+  .dot.connecting { background: var(--sky); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 11px; border: 1px solid var(--line2); background: var(--panel2); font-size: 14px; font-weight: 600; }
+  .btn:hover { border-color: var(--tx3); }
+  .btn.pri { background: var(--amber); color: #111; border-color: var(--amber); font-weight: 800; }
+  .btn.pri:hover { background: var(--amber2); }
+  .btn.ghost { background: transparent; }
+  a.btn { color: var(--tx); text-decoration: none; }
+  .btn.danger { color: var(--err); border-color: #5a2733; background: transparent; }
+  .btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 9px; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .filters { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+  @media (min-width: 720px) { .filters { grid-template-columns: 2fr 1fr 1fr; } }
+  .field input, .field select, .field textarea, .filters input, .filters select {
+    width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); outline: none;
+  }
+  .field textarea { min-height: 84px; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus, .filters input:focus, .filters select:focus { border-color: var(--amber); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 600; color: var(--tx2); }
+  .chip.on { background: var(--amber); color: #111; border-color: var(--amber); }
+  .count { font-size: 12px; color: var(--tx3); margin: 0 0 10px; }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1020px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+  .card { text-align: left; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; gap: 12px; }
+  .card:hover { border-color: var(--line2); }
+  .thumb { width: 62px; height: 62px; border-radius: 10px; flex: none; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; font-size: 24px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .card .tag { font-family: var(--mono); font-weight: 700; color: var(--amber2); font-size: 13px; }
+  .card .ti { font-weight: 700; font-size: 14px; margin: 2px 0 4px; }
+  .card .sub { font-size: 12px; color: var(--tx2); }
+  .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  .bd { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line); color: var(--tx2); }
+  .bd.link { color: var(--ok); border-color: #1d5443; }
+  .bd.warn { color: var(--amber); border-color: #5d4515; }
+  .empty { text-align: center; color: var(--tx2); padding: 40px 16px; border: 1px dashed var(--line2); border-radius: var(--r); }
+
+  /* Modais */
+  .modal { position: fixed; inset: 0; z-index: 40; background: rgba(3,7,15,.75); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 0; }
+  @media (min-width: 720px) { .modal { padding: 28px 16px; } }
+  .sheet { background: var(--bg); width: 100%; max-width: 860px; min-height: 100vh; border: 1px solid var(--line); }
+  @media (min-width: 720px) { .sheet { min-height: 0; border-radius: 18px; } }
+  .sheet-hd { position: sticky; top: 0; z-index: 2; background: rgba(13,20,36,.97); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .sheet-hd h2 { margin: 0; font-size: 16px; }
+  .sheet-bd { padding: 16px; }
+  .small-modal .sheet { max-width: 520px; min-height: 0; margin: auto 0; border-radius: 18px; }
+  @media (max-width: 719px) { .small-modal { padding: 16px; align-items: center; } }
+
+  fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 4px; margin: 0 0 14px; background: var(--panel); }
+  legend { padding: 0 6px; font-weight: 800; font-size: 13px; color: var(--amber2); text-transform: uppercase; letter-spacing: .5px; }
+  .hint { font-size: 12px; color: var(--tx3); margin: -2px 0 10px; }
+  .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 600px) { .row.c2 { grid-template-columns: 1fr 1fr; } .row.c3 { grid-template-columns: 1fr 1fr 1fr; } }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--tx2); margin-bottom: 4px; }
+  .field label .req { color: var(--amber); }
+  .sub-h { font-size: 12px; font-weight: 800; color: var(--sky); margin: 6px 0 8px; text-transform: uppercase; letter-spacing: .4px; }
+
+  .picker { position: relative; }
+  .pick-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel2); border: 1px solid var(--line2); border-radius: 11px; margin-top: 4px; max-height: 280px; overflow-y: auto; box-shadow: 0 14px 30px rgba(0,0,0,.45); }
+  .pick-list button { display: block; width: 100%; text-align: left; padding: 9px 12px; background: none; border: 0; border-bottom: 1px solid var(--line); }
+  .pick-list button:hover { background: var(--panel); }
+  .pick-list .am { font-family: var(--mono); color: var(--amber2); font-size: 12px; }
+  .pick-list .nm { font-size: 13px; }
+  .pick-list .mt { font-size: 11px; color: var(--tx3); }
+  .linked { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 11px; border: 1px solid #1d5443; background: rgba(34,195,142,.07); margin-bottom: 10px; font-size: 13px; }
+
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .ph { position: relative; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; background: var(--panel2); }
+  .ph img { width: 100%; height: 110px; object-fit: cover; display: block; }
+  .ph select { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 6px; font-size: 13px; background: var(--panel); }
+  .ph .x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-weight: 800; }
+
+  .hist-item { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; margin-bottom: 8px; background: var(--panel2); }
+  @media (min-width: 600px) { .hist-item { grid-template-columns: 140px 1fr 1fr 34px; align-items: start; } }
+  .hist-item input { padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); width: 100%; }
+  .hist-item .x { height: 38px; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--err); font-weight: 800; }
+
+  /* Folha de dados (visualização / impressão) */
+  .ds { background: #fff; color: #10151f; border-radius: 14px; padding: 18px; }
+  .ds-head { display: flex; justify-content: space-between; gap: 12px; border-bottom: 3px solid #10151f; padding-bottom: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ds-head .k { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: #6b7280; }
+  .ds-head .tagv { font-family: var(--mono); font-size: 22px; font-weight: 800; }
+  .ds-head .tt { font-size: 16px; font-weight: 700; }
+  .ds-head .am { text-align: right; }
+  .ds-head .am b { font-family: var(--mono); font-size: 18px; }
+  .ds h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; background: #10151f; color: #fff; padding: 5px 9px; margin: 14px 0 0; border-radius: 4px 4px 0 0; }
+  .ds table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ds td { border: 1px solid #cfd5df; padding: 6px 9px; vertical-align: top; }
+  .ds td.l { width: 38%; background: #f2f4f8; font-weight: 700; color: #374151; }
+  .ds .txt { border: 1px solid #cfd5df; padding: 9px; font-size: 13.5px; white-space: pre-wrap; }
+  .ds .warnbox { border: 2px solid #d97706; background: #fff7e6; }
+  .ds .ph-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; border: 1px solid #cfd5df; padding: 8px; }
+  .ds .ph-row figure { margin: 0; }
+  .ds .ph-row img { width: 100%; max-height: 220px; object-fit: contain; background: #f2f4f8; border-radius: 4px; }
+  .ds .ph-row figcaption { font-size: 11.5px; font-weight: 700; color: #4b5563; margin-top: 3px; }
+  .ds .foot { margin-top: 14px; font-size: 11.5px; color: #6b7280; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .ds .na { color: #9ca3af; }
+
+  #toasts { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+  .toast { padding: 10px 14px; border-radius: 11px; font-weight: 700; font-size: 14px; background: #1c2840; border: 1px solid var(--line2); box-shadow: 0 10px 24px rgba(0,0,0,.4); transition: opacity .3s; }
+  .toast.ok { background: #0f5c45; border-color: #22c38e; } .toast.err { background: #6b1d2a; border-color: #f2566b; }
+
+  @media print {
+    @page { margin: 12mm; }
+    body { background: #fff; }
+    body > *:not(#view-modal) { display: none !important; }
+    #view-modal { position: static; background: none; padding: 0; display: block; overflow: visible; }
+    #view-modal .sheet { border: 0; max-width: none; min-height: 0; background: #fff; }
+    #view-modal .sheet-hd { display: none; }
+    #view-modal .sheet-bd { padding: 0; }
+    .ds { border-radius: 0; padding: 0; }
+    .ds h3 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ds td.l, .ds .warnbox { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ds table, .ds .txt, .ds figure { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="logo">FD</div>
+      <div>
+        <h1>Folha de <span>Dados</span>
+          <button class="sync" id="sync-badge" onclick="openSettings()" title="Sincronização"><span class="dot" id="sync-dot"></span><span id="sync-text">Local</span></button>
+        </h1>
+        <p>Instrumentos e equipamentos dos filtros cerâmicos</p>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn ghost" href="mapa-am.html" title="Abrir o MapaAM">↗ MapaAM</a>
+      <button class="btn" onclick="openSettings()">☰ Dados</button>
+      <button class="btn pri" onclick="openEditor()">＋ Nova folha</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Buscar TAG, código AM, fabricante, modelo, nº de série…" oninput="renderList()" />
+    <select id="f-asset" onchange="renderList()"></select>
+    <select id="f-sort" onchange="renderList()">
+      <option value="tag">Ordenar por TAG</option>
+      <option value="recent">Mais recentes</option>
+      <option value="maker">Fabricante</option>
+    </select>
+  </div>
+  <div class="chips" id="type-chips"></div>
+  <p class="count" id="count"></p>
+  <div class="grid" id="list"></div>
+</main>
+
+<!-- VISUALIZAR FOLHA -->
+<div class="modal hidden" id="view-modal" onclick="if(event.target===this)closeModal('view-modal')">
+  <div class="sheet">
+    <div class="sheet-hd">
+      <button class="btn ghost sm" onclick="closeModal('view-modal')">← Voltar</button>
+      <div class="actions">
+        <button class="btn sm" onclick="shareCurrent()">🔗 Link</button>
+        <button class="btn sm" onclick="window.print()">🖨 Imprimir / PDF</button>
+        <button class="btn sm" onclick="duplicateCurrent()">⧉ Duplicar</button>
+        <button class="btn pri sm" onclick="openEditor(viewId)">✎ Editar</button>
+      </div>
+    </div>
+    <div class="sheet-bd"><div id="view-body"></div></div>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div class="modal hidden" id="edit-modal">
+  <div class="sheet">
+    <div class="sheet-hd">
+      <h2 id="edit-title">Nova folha de dados</h2>
+      <div class="actions">
+        <button class="btn danger sm hidden" id="btn-del" onclick="deleteCurrent()">Excluir</button>
+        <button class="btn ghost sm" onclick="cancelEdit()">Cancelar</button>
+        <button class="btn pri sm" onclick="saveEditor()">Salvar</button>
+      </div>
+    </div>
+    <div class="sheet-bd">
+      <fieldset>
+        <legend>Identificação</legend>
+        <div class="field">
+          <label>Vincular ao componente do MapaAM</label>
+          <div id="linked-box" class="linked hidden"></div>
+          <div class="picker" id="picker-wrap">
+            <input id="pick-q" type="search" autocomplete="off" placeholder="Buscar no MapaAM por código AM, nome ou modelo…" oninput="renderPicker()" onfocus="renderPicker()" />
+            <div class="pick-list hidden" id="pick-list"></div>
+          </div>
+          <p class="hint" id="pick-hint"></p>
+        </div>
+        <div class="row c2">
+          <div class="field"><label>TAG do instrumento <span class="req">*</span></label><input id="e-tag" class="mono" placeholder="ex.: FC04-PT-101" /></div>
+          <div class="field"><label>Tipo <span class="req">*</span></label><select id="e-type" onchange="renderSpecFields()"></select></div>
+        </div>
+        <div class="field"><label>Descrição / função <span class="req">*</span></label><input id="e-title" placeholder="ex.: Transmissor de vácuo do coletor de filtrado" /></div>
+        <div class="row c3">
+          <div class="field"><label>Equipamento / filtro</label><select id="e-asset"></select></div>
+          <div class="field"><label>Região</label><select id="e-zone"></select></div>
+          <div class="field"><label>Código AM (SAP)</label><input id="e-am" class="mono" placeholder="ex.: 10590218" /></div>
+        </div>
+        <div class="field"><label>Localização exata no equipamento</label><input id="e-location" placeholder="ex.: lado do acionamento, acima do coletor, saída do vaso separador" /></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fabricante e modelo</legend>
+        <div class="row c2">
+          <div class="field"><label>Fabricante <span class="req">*</span></label><input id="e-maker" placeholder="ex.: Endress+Hauser" /></div>
+          <div class="field"><label>Modelo <span class="req">*</span></label><input id="e-model" placeholder="ex.: Cerabar PMP21" /></div>
+        </div>
+        <div class="row c2">
+          <div class="field"><label>Código de pedido / part number completo</label><input id="e-pn" class="mono" placeholder="código completo da placa" /></div>
+          <div class="field"><label>Nº de série (do instalado)</label><input id="e-serial" class="mono" /></div>
+        </div>
+        <div class="field"><label>Substitutos aceitos (equivalentes já testados)</label><input id="e-equiv" placeholder="ex.: WIKA A-10 com a mesma faixa e conexão" /></div>
+      </fieldset>
+
+      <fieldset>
+        <legend id="spec-legend">Parâmetros técnicos</legend>
+        <p class="hint">Copie da placa e do manual. Campo vazio não aparece na folha.</p>
+        <div id="spec-fields"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Instalação e ligação</legend>
+        <div class="field"><label>Ligação elétrica (bornes, cores dos fios, cabo, painel)</label><textarea id="e-wiring" placeholder="ex.: Cabo 2x1,5mm² blindado. Marrom → +24V borne X2:14; Branco → AI 4-20mA borne X2:15. Painel PN-FC04."></textarea></div>
+        <div class="field"><label>Montagem mecânica (fixação, torque, posição, vedação)</label><textarea id="e-mount" placeholder="ex.: Rosca G1/2 com anel de vedação em FKM, torque 30 Nm, membrana voltada para baixo."></textarea></div>
+        <div class="field"><label>Configuração / parametrização após a troca</label><textarea id="e-config" placeholder="ex.: Ajustar faixa -1 a 0 bar; amortecimento 2 s; conferir 4 mA com processo parado."></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Substituição</legend>
+        <div class="field"><label>⚠ Segurança e bloqueio (LOTO)</label><textarea id="e-safety" placeholder="ex.: Desligar e bloquear disjuntor Q12 no CCM. Fechar válvula de vácuo e despressurizar a linha. Ambiente com ácido: luva e óculos."></textarea></div>
+        <div class="field"><label>Passo a passo da troca</label><textarea id="e-procedure" style="min-height:120px" placeholder="1. …&#10;2. …&#10;3. …"></textarea></div>
+        <div class="row c2">
+          <div class="field"><label>Peças e materiais necessários</label><textarea id="e-spares" placeholder="ex.: anel de vedação, prensa-cabo M20, fita veda-rosca"></textarea></div>
+          <div class="field"><label>Ferramentas</label><textarea id="e-tools" placeholder="ex.: chave 27 mm, multímetro, calibrador 4-20mA"></textarea></div>
+        </div>
+        <div class="field"><label>Testes após a troca</label><textarea id="e-tests" placeholder="ex.: conferir leitura no supervisório, testar intertravamento, verificar vazamento."></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fotos</legend>
+        <p class="hint">Placa, instalação, ligação. As fotos são reduzidas para caber na nuvem (máx. 4).</p>
+        <div class="photos" id="photos"></div>
+        <label class="btn sm" style="margin-bottom:12px">📷 Adicionar foto<input type="file" accept="image/*" multiple class="hidden" onchange="addPhotos(this)" /></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Histórico de substituições</legend>
+        <div id="hist"></div>
+        <button class="btn sm" style="margin-bottom:12px" onclick="addHist()">＋ Registrar troca</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Observações</legend>
+        <div class="field"><textarea id="e-notes" placeholder="Qualquer detalhe que ajude quem for trocar."></textarea></div>
+        <div class="field"><label>Preenchido / revisado por</label><input id="e-by" placeholder="nome" /></div>
+      </fieldset>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-bottom:20px">
+        <button class="btn ghost" onclick="cancelEdit()">Cancelar</button>
+        <button class="btn pri" onclick="saveEditor()">Salvar folha</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DADOS / SINCRONIZAÇÃO -->
+<div class="modal small-modal hidden" id="settings-modal" onclick="if(event.target===this)closeModal('settings-modal')">
+  <div class="sheet">
+    <div class="sheet-hd"><h2>Dados e sincronização</h2><button class="btn ghost sm" onclick="closeModal('settings-modal')">Fechar</button></div>
+    <div class="sheet-bd">
+      <p id="settings-status" style="margin-top:0;color:var(--tx2);font-size:14px"></p>
+      <div class="actions" style="margin-bottom:14px">
+        <button class="btn sm" onclick="connectCloud(getFbConfig())">↻ Reconectar</button>
+      </div>
+      <fieldset>
+        <legend>Backup e planilha</legend>
+        <div class="actions" style="margin-bottom:10px">
+          <button class="btn sm" onclick="exportCsv()">⬇ Planilha (CSV)</button>
+          <button class="btn sm" onclick="exportJson()">⬇ Backup (JSON)</button>
+          <label class="btn sm">⬆ Restaurar backup<input type="file" accept=".json,application/json" class="hidden" onchange="importJson(this)" /></label>
+        </div>
+        <p class="hint">O backup inclui as fotos. Restaurar junta com o que já existe (mesma folha é substituída).</p>
+      </fieldset>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRMAÇÃO -->
+<div class="modal small-modal hidden" id="confirm-modal">
+  <div class="sheet">
+    <div class="sheet-bd">
+      <h2 id="cf-title" style="margin:0 0 6px;font-size:17px"></h2>
+      <p id="cf-text" style="margin:0 0 16px;color:var(--tx2)"></p>
+      <div class="actions" style="justify-content:flex-end">
+        <button class="btn ghost" onclick="closeModal('confirm-modal')">Cancelar</button>
+        <button class="btn danger" id="cf-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// =========================================================================
+// CONFIGURAÇÃO — mesmo projeto Firebase da Preventiva e do MapaAM
+// =========================================================================
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD3JMYMp3u56cS5vOAF3NYlppn4QY4Bmr4",
+  authDomain: "preventiva-filtros-2103d.firebaseapp.com",
+  projectId: "preventiva-filtros-2103d",
+  storageBucket: "preventiva-filtros-2103d.firebasestorage.app",
+  messagingSenderId: "761241938248",
+  appId: "1:761241938248:web:cb95d7899705d41befab7d"
+};
+const FB_VERSION = '11.6.1';
+const FB_COLLECTION = 'folha_dados_items';   // coleção nova, só desta página
+const MAPA_COLLECTION = 'mapa_am_items';     // só leitura: componentes do MapaAM
+const STORAGE_KEY = 'folha_dados_items_v1';
+const MAPA_STORAGE_KEY = 'mapa_am_sap_items_v1'; // cache local do MapaAM (mesmo site)
+
+const ZONES = ['Cabeçote / Acionamento', 'Manifold Pneumático', 'Sistema de Vácuo / Filtrado', 'Dosagem / Tubulação', 'Painel / Caixa de Bornes'];
+const ASSETS = ['Filtros Cerâmicos 01 a 14 (Padrão)', ...Array.from({ length: 14 }, (_, i) => `Filtro Cerâmico ${String(i + 1).padStart(2, '0')}`), 'Sistema de Vácuo Central', 'Sistema de Dosagem de Ácido'];
+
+// Campos técnicos por tipo: [chave, rótulo, exemplo]
+const TYPES = {
+  motor: {
+    label: 'Motor / Redutor', icon: '⚙️',
+    groups: [
+      ['Motor elétrico', [
+        ['m_pot', 'Potência (kW / cv)', '7,5 kW / 10 cv'], ['m_tensao', 'Tensão (V) e ligação', '380 V Δ / 660 V Y'],
+        ['m_corrente', 'Corrente nominal (A)', '14,2 A'], ['m_rpm', 'Rotação (rpm)', '1760'],
+        ['m_polos', 'Polos', '4'], ['m_freq', 'Frequência (Hz)', '60'],
+        ['m_carcaca', 'Carcaça', '132S'], ['m_forma', 'Forma construtiva / fixação', 'B5 (flange) / B3 (pés)'],
+        ['m_ip', 'Grau de proteção (IP)', 'IP55'], ['m_isol', 'Classe de isolamento', 'F'],
+        ['m_fs', 'Fator de serviço', '1,15'], ['m_rend', 'Rendimento / classe', 'IR3'],
+        ['m_eixo', 'Eixo (Ø x comprimento / chaveta)', 'Ø38 x 80 mm, chaveta 10x8'], ['m_rol_d', 'Rolamento dianteiro', '6308-ZZ'],
+        ['m_rol_t', 'Rolamento traseiro', '6207-ZZ'], ['m_partida', 'Partida', 'Inversor / soft-starter / direta'],
+        ['m_peso', 'Peso (kg)', '']
+      ]],
+      ['Redutor (se houver)', [
+        ['r_fab', 'Fabricante / modelo do redutor', 'SEW R67 DRN132S4'], ['r_i', 'Redução (i)', '1:45,2'],
+        ['r_rpm', 'Rotação de saída (rpm)', '39'], ['r_torque', 'Torque de saída (Nm)', ''],
+        ['r_eixo', 'Eixo de saída (Ø / chaveta / vazado)', ''], ['r_pos', 'Posição de montagem', 'M1'],
+        ['r_oleo', 'Óleo (tipo e volume)', 'ISO VG 220, 1,6 L'], ['r_acopl', 'Acoplamento', '']
+      ]]
+    ]
+  },
+  sensor: {
+    label: 'Sensor / Transmissor', icon: '📡',
+    groups: [['Sensor / transmissor', [
+      ['s_grandeza', 'Grandeza medida', 'Vácuo / nível / pressão / vazão / temperatura / posição'],
+      ['s_principio', 'Princípio', 'Indutivo, capacitivo, piezorresistivo, radar, PT100…'],
+      ['s_faixa', 'Faixa de medição / ajuste', '-1 a 0 bar'], ['s_saida', 'Sinal de saída', '4-20 mA 2 fios / PNP NA / HART'],
+      ['s_alim', 'Alimentação', '24 Vcc'], ['s_distancia', 'Distância sensora / setpoint', '8 mm faceado'],
+      ['s_processo', 'Conexão ao processo', 'G1/2 / M18x1 / flange DN50'], ['s_material', 'Material em contato com o processo', 'Cerâmica Al2O3, vedação FKM'],
+      ['s_eletrica', 'Conexão elétrica', 'Conector M12 4 pinos / prensa-cabo'], ['s_ip', 'Grau de proteção (IP)', 'IP67'],
+      ['s_temp', 'Temperatura de trabalho', '-20 a 85 °C'], ['s_precisao', 'Precisão', '0,5%'],
+      ['s_sinalizacao', 'Indicação / LED', ''], ['s_suporte', 'Suporte / acessório de fixação', '']
+    ]]]
+  },
+  drive: {
+    label: 'Inversor / Soft-starter', icon: '🎛️',
+    groups: [['Acionamento', [
+      ['d_tipo', 'Tipo', 'Inversor de frequência / soft-starter'], ['d_pot', 'Potência (kW / cv)', '7,5 kW'],
+      ['d_entrada', 'Tensão de entrada', '380-480 Vca trifásico'], ['d_corrente', 'Corrente nominal de saída (A)', '16 A'],
+      ['d_controle', 'Modo de controle', 'V/f / vetorial'], ['d_comando', 'Comando / referência', 'DI + AI 4-20 mA / Profibus / Modbus'],
+      ['d_rede', 'Endereço de rede', ''], ['d_frenagem', 'Resistor de frenagem', ''],
+      ['d_ip', 'Grau de proteção / montagem', 'IP20 em painel'], ['d_painel', 'Painel / posição', 'CCM-02 gaveta 5'],
+      ['d_protecao', 'Proteção a montante', 'Disjuntor / fusível ultrarrápido'], ['d_backup', 'Onde está o backup dos parâmetros', 'HMI / cartão / pasta do PCM']
+    ]],
+    ['Parâmetros principais', [
+      ['p_acel', 'Rampa de aceleração (s)', '10'], ['p_desacel', 'Rampa de desaceleração (s)', '10'],
+      ['p_fmin', 'Frequência mínima (Hz)', '20'], ['p_fmax', 'Frequência máxima (Hz)', '60'],
+      ['p_imotor', 'Corrente do motor programada (A)', ''], ['p_ilim', 'Limite de corrente (A)', ''],
+      ['p_outros', 'Outros parâmetros alterados', 'P0100=…; P0101=…']
+    ]]]
+  },
+  valve: {
+    label: 'Válvula / Atuador', icon: '🔧',
+    groups: [['Válvula', [
+      ['v_tipo', 'Tipo de válvula', 'Esfera / borboleta / diafragma / solenoide 5/2'], ['v_dn', 'Diâmetro (DN / pol.)', 'DN50 / 2"'],
+      ['v_conexao', 'Conexão', 'Flange ANSI 150 / rosca NPT / wafer'], ['v_pressao', 'Pressão de trabalho', '6 bar'],
+      ['v_corpo', 'Material do corpo', 'PVDF / inox 316'], ['v_vedacao', 'Vedação / sede', 'PTFE / EPDM / FKM'],
+      ['v_fluido', 'Fluido', 'Filtrado / ar comprimido / ácido nítrico']
+    ]],
+    ['Atuador / comando', [
+      ['a_tipo', 'Atuador', 'Pneumático simples ação / dupla ação / elétrico'], ['a_modelo', 'Modelo do atuador', ''],
+      ['a_posicao', 'Posição sem energia', 'NF (fecha por mola) / NA'], ['a_ar', 'Pressão de ar de comando', '6 bar'],
+      ['a_bobina', 'Bobina / solenoide (tensão e conector)', '24 Vcc, conector DIN A'], ['a_posicionador', 'Posicionador / sinal', '4-20 mA'],
+      ['a_fimcurso', 'Sensores de fim de curso', ''], ['a_kit', 'Kit de reparo', '']
+    ]]]
+  },
+  other: {
+    label: 'Outro', icon: '📦',
+    groups: [['Dados gerais', [
+      ['o_tensao', 'Tensão / alimentação', ''], ['o_potencia', 'Potência / corrente', ''],
+      ['o_faixa', 'Faixa / capacidade', ''], ['o_conexao', 'Conexões', ''],
+      ['o_material', 'Material', ''], ['o_ip', 'Grau de proteção (IP)', ''], ['o_extra', 'Outros dados', '']
+    ]]]
+  }
+};
+const TEXT_FIELDS = [['location','Localização exata'],['wiring','Ligação elétrica'],['mount','Montagem mecânica'],['config','Configuração / parametrização'],['safety','Segurança e bloqueio'],['procedure','Passo a passo da troca'],['spares','Peças e materiais'],['tools','Ferramentas'],['tests','Testes após a troca'],['notes','Observações']];
+
+// =========================================================================
+// ESTADO
+// =========================================================================
+let items = [];
+let mapaItems = [];
+let typeFilter = 'ALL';
+let viewId = null;
+let draft = null;        // folha em edição
+let db = null, cloud = false, unsubs = [];
+
+// =========================================================================
+// UTILITÁRIOS
+// =========================================================================
+const $ = id => document.getElementById(id);
+function esc(s) { return s == null ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtDate(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; }
+function uid() { return 'fd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
+function safePhoto(p) { return typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(p) ? p : ''; }
+function toast(msg, type) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type === 'success' ? 'ok' : type === 'error' ? 'err' : '');
+  t.textContent = msg; $('toasts').appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, type === 'error' ? 4500 : 2800);
+}
+function closeModal(id) {
+  $(id).classList.add('hidden');
+  if (id === 'view-modal') { viewId = null; history.replaceState(null, '', location.pathname); }
+  syncBodyScroll();
+}
+function openModal(id) { $(id).classList.remove('hidden'); $(id).scrollTop = 0; syncBodyScroll(); }
+function syncBodyScroll() { document.body.style.overflow = document.querySelector('.modal:not(.hidden)') ? 'hidden' : ''; }
+function confirmBox(title, text, okLabel, fn) {
+  $('cf-title').textContent = title; $('cf-text').textContent = text; $('cf-ok').textContent = okLabel;
+  $('cf-ok').onclick = () => { closeModal('confirm-modal'); fn(); };
+  openModal('confirm-modal');
+}
+function download(content, type, name) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function normalize(raw, i) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const specs = {};
+  if (r.specs && typeof r.specs === 'object') for (const k in r.specs) { const v = String(r.specs[k] ?? '').trim(); if (v) specs[k] = v; }
+  const o = {
+    id: String(r.id || ('fd-' + Date.now() + '-' + i)),
+    tag: String(r.tag ?? '').trim(), title: String(r.title ?? '').trim(),
+    type: TYPES[r.type] ? r.type : 'other',
+    asset: String(r.asset ?? '').trim(), zone: String(r.zone ?? '').trim(),
+    mapaId: String(r.mapaId ?? '').trim(), amCode: String(r.amCode ?? '').trim(),
+    maker: String(r.maker ?? '').trim(), model: String(r.model ?? '').trim(),
+    pn: String(r.pn ?? '').trim(), serial: String(r.serial ?? '').trim(), equiv: String(r.equiv ?? '').trim(),
+    specs,
+    photos: Array.isArray(r.photos) ? r.photos.map(p => ({ label: String(p && p.label || 'Placa'), data: safePhoto(p && p.data) })).filter(p => p.data).slice(0, 4) : [],
+    history: Array.isArray(r.history) ? r.history.map(h => ({ date: String(h && h.date || ''), who: String(h && h.who || ''), what: String(h && h.what || '') })) : [],
+    by: String(r.by ?? '').trim(),
+    updatedAt: String(r.updatedAt || ''), ts: Number(r.ts) || 0
+  };
+  TEXT_FIELDS.forEach(([k]) => o[k] = String(r[k] ?? '').trim());
+  return o;
+}
+function mapaOf(it) { return it.mapaId ? mapaItems.find(m => m.id === it.mapaId) : null; }
+function amOf(it) { const m = mapaOf(it); return (m && m.amCode) || it.amCode; }
+
+// =========================================================================
+// PERSISTÊNCIA
+// =========================================================================
+function cacheLocal() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+  catch (e) { toast('Memória do aparelho cheia. Faça um backup e reduza fotos.', 'error'); }
+}
+function loadLocal() {
+  try { items = (JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') || []).map(normalize); } catch (e) { items = []; }
+  try { mapaItems = (JSON.parse(localStorage.getItem(MAPA_STORAGE_KEY) || '[]') || []).filter(m => m && m.id); } catch (e) { mapaItems = []; }
+}
+async function storeItem(it) {
+  const i = items.findIndex(x => x.id === it.id);
+  if (i === -1) items.push(it); else items[i] = it;
+  cacheLocal(); renderAll();
+  if (cloud && db) {
+    try { await db.collection(FB_COLLECTION).doc(it.id).set(it); }
+    catch (e) { toast('Salvo no aparelho; falhou na nuvem (' + (e.code || e.message) + ').', 'error'); }
+  }
+}
+async function removeItem(id) {
+  items = items.filter(x => x.id !== id); cacheLocal(); renderAll();
+  if (cloud && db) {
+    try { await db.collection(FB_COLLECTION).doc(id).delete(); }
+    catch (e) { toast('Falhou ao excluir na nuvem (' + (e.code || e.message) + ').', 'error'); }
+  }
+}
+
+function getFbConfig() { return FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey ? FIREBASE_CONFIG : null; }
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('não carregou ' + src)); document.head.appendChild(s); });
+}
+function setSync(state, extra) {
+  const names = { local: 'Local', connecting: 'Conectando…', online: 'Nuvem', offline: 'Offline', error: 'Erro nuvem' };
+  $('sync-dot').className = 'dot ' + state; $('sync-text').textContent = names[state] || 'Local';
+  $('sync-badge').dataset.state = state; $('sync-badge').dataset.extra = extra || '';
+}
+async function connectCloud(cfg) {
+  if (!cfg) { setSync('local'); return; }
+  setSync('connecting');
+  try {
+    const base = `https://www.gstatic.com/firebasejs/${FB_VERSION}/`;
+    if (!window.firebase) {
+      await loadScript(base + 'firebase-app-compat.js');
+      await loadScript(base + 'firebase-auth-compat.js');
+      await loadScript(base + 'firebase-firestore-compat.js');
+    }
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    db = firebase.firestore();
+    try { await db.enablePersistence({ synchronizeTabs: true }); } catch (e) {}
+    await firebase.auth().signInAnonymously();
+
+    const col = db.collection(FB_COLLECTION);
+    const first = await col.limit(1).get();
+    if (first.empty && items.length) {
+      for (let i = 0; i < items.length; i += 15) {
+        const b = db.batch(); items.slice(i, i + 15).forEach(it => b.set(col.doc(it.id), it)); await b.commit();
+      }
+      toast(`${items.length} folhas deste aparelho enviadas para a nuvem.`, 'success');
+    }
+    cloud = true;
+    unsubs.forEach(u => u()); unsubs = [];
+    unsubs.push(col.onSnapshot({ includeMetadataChanges: true }, snap => {
+      items = snap.docs.map((d, i) => normalize(d.data(), i));
+      cacheLocal(); renderAll();
+      if (viewId && !$('view-modal').classList.contains('hidden')) renderView();
+      setSync(snap.metadata.fromCache ? 'offline' : 'online');
+    }, err => { setSync('error', err.code || err.message); toast('Erro na nuvem: ' + (err.code || err.message), 'error'); }));
+    // Componentes do MapaAM (somente leitura)
+    unsubs.push(db.collection(MAPA_COLLECTION).onSnapshot(snap => {
+      mapaItems = snap.docs.map(d => d.data()).filter(m => m && m.id);
+      renderAll();
+      if (viewId && !$('view-modal').classList.contains('hidden')) renderView();
+    }, () => {}));
+  } catch (e) {
+    cloud = false; db = null;
+    const msg = e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation'
+      ? 'Ative o login Anônimo no Firebase (Authentication → Método de login).'
+      : e.code === 'permission-denied'
+        ? 'Sem permissão na coleção folha_dados_items. Libere nas regras do Firestore.'
+        : 'Não conectou à nuvem: ' + (e.code || e.message);
+    setSync('error', msg); toast(msg, 'error');
+  }
+}
+function openSettings() {
+  const st = $('sync-badge').dataset.state || 'local', extra = $('sync-badge').dataset.extra;
+  $('settings-status').innerHTML = `Projeto <b class="mono" style="color:var(--amber2)">${esc(FIREBASE_CONFIG.projectId)}</b> — status: <b>${esc($('sync-text').textContent)}</b>`
+    + (extra ? `<br><span style="color:var(--err);font-size:13px">${esc(extra)}</span>` : '')
+    + `<br><span style="font-size:13px">${items.length} folhas · ${mapaItems.length} componentes do MapaAM disponíveis para vínculo.</span>`
+    + (st === 'online' ? '<br><span style="font-size:13px">O que você salvar aparece para a equipe na hora.</span>' : '');
+  openModal('settings-modal');
+}
+
+// =========================================================================
+// LISTA
+// =========================================================================
+function renderAll() { renderChips(); renderList(); }
+function renderChips() {
+  const counts = { ALL: items.length };
+  items.forEach(it => counts[it.type] = (counts[it.type] || 0) + 1);
+  const chips = [['ALL', 'Todos']].concat(Object.entries(TYPES).map(([k, t]) => [k, t.icon + ' ' + t.label]));
+  $('type-chips').innerHTML = chips.map(([k, l]) => `<button class="chip ${typeFilter === k ? 'on' : ''}" onclick="typeFilter='${k}';renderAll()">${esc(l)} <span style="opacity:.7">${counts[k] || 0}</span></button>`).join('');
+}
+function searchText(it) {
+  const m = mapaOf(it);
+  return [it.tag, it.title, it.maker, it.model, it.pn, it.serial, amOf(it), it.asset, it.zone, it.equiv, m && m.name, ...Object.values(it.specs)].join(' ').toLowerCase();
+}
+function renderList() {
+  const q = $('q').value.trim().toLowerCase(), asset = $('f-asset').value, sort = $('f-sort').value;
+  let list = items.filter(it => (typeFilter === 'ALL' || it.type === typeFilter) && (!asset || it.asset === asset) && (!q || q.split(/\s+/).every(w => searchText(it).includes(w))));
+  const cmp = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
+  if (sort === 'recent') list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  else if (sort === 'maker') list.sort((a, b) => cmp(a.maker + a.model, b.maker + b.model));
+  else list.sort((a, b) => cmp(a.tag || 'zzz', b.tag || 'zzz'));
+  $('count').textContent = `${list.length} de ${items.length} folhas`;
+  if (!items.length) {
+    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1"><div style="font-size:34px">📋</div><b>Nenhuma folha de dados ainda.</b><br>Cadastre o primeiro motor, sensor ou válvula em <b>＋ Nova folha</b>.<br><span style="font-size:13px">Dica: vincule ao componente do MapaAM para puxar o código AM e o modelo.</span></div>`;
+    return;
+  }
+  if (!list.length) { $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">Nada encontrado com esses filtros.</div>`; return; }
+  $('list').innerHTML = list.map(it => {
+    const t = TYPES[it.type], am = amOf(it), ph = it.photos[0];
+    const nspec = Object.keys(it.specs).length;
+    const hasProc = it.procedure || it.safety;
+    return `<button class="card" onclick="openView('${esc(it.id)}')">
+      <div class="thumb">${ph ? `<img src="${ph.data}" alt="" loading="lazy">` : t.icon}</div>
+      <div style="min-width:0;flex:1">
+        <div class="tag">${esc(it.tag || 'SEM TAG')}</div>
+        <div class="ti">${esc(it.title || '(sem descrição)')}</div>
+        <div class="sub">${esc([it.maker, it.model].filter(Boolean).join(' · ') || 'Fabricante/modelo não informado')}</div>
+        <div class="sub">${esc(it.asset || '')}</div>
+        <div class="badges">
+          ${am ? `<span class="bd mono">AM ${esc(am)}</span>` : '<span class="bd warn">sem código AM</span>'}
+          ${it.mapaId ? `<span class="bd link">${mapaOf(it) || !mapaItems.length ? '✓ MapaAM' : '⚠ vínculo perdido'}</span>` : ''}
+          <span class="bd">${nspec} parâmetros</span>
+          ${hasProc ? '<span class="bd link">procedimento</span>' : '<span class="bd warn">sem procedimento</span>'}
+        </div>
+      </div>
+    </button>`;
+  }).join('');
+}
+
+// =========================================================================
+// VISUALIZAR FOLHA
+// =========================================================================
+function openView(id) {
+  if (!items.some(x => x.id === id)) return;
+  viewId = id; renderView(); openModal('view-modal');
+  history.replaceState(null, '', '#' + encodeURIComponent(id));
+}
+function rowsHtml(pairs) {
+  const r = pairs.filter(([, v]) => v);
+  return r.length ? `<table>${r.map(([l, v]) => `<tr><td class="l">${esc(l)}</td><td>${esc(v)}</td></tr>`).join('')}</table>` : '';
+}
+function sec(title, pairs) { const r = rowsHtml(pairs); return r ? `<h3>${esc(title)}</h3>` + r : ''; }
+function renderView() {
+  const it = items.find(x => x.id === viewId); if (!it) { closeModal('view-modal'); return; }
+  const t = TYPES[it.type], m = mapaOf(it), am = amOf(it);
+  let h = `<div class="ds">
+    <div class="ds-head">
+      <div><div class="k">Folha de dados · ${esc(t.label)}</div><div class="tagv">${esc(it.tag || 'SEM TAG')}</div><div class="tt">${esc(it.title)}</div></div>
+      <div class="am"><div class="k">Código AM (SAP)</div><b>${am ? esc(am) : '<span class="na">não informado</span>'}</b>
+        ${m ? `<div style="font-size:11.5px;color:#4b5563;max-width:260px">MapaAM: ${esc(m.name || '')}</div>` : ''}</div>
+    </div>`;
+  h += sec('Identificação', [['Equipamento / filtro', it.asset], ['Região', it.zone], ['Localização exata', it.location]]);
+  h += sec('Fabricante e modelo', [['Fabricante', it.maker], ['Modelo', it.model], ['Código de pedido / part number', it.pn], ['Nº de série (instalado)', it.serial], ['Substitutos aceitos', it.equiv]]);
+  t.groups.forEach(([g, fields]) => {
+    const rows = rowsHtml(fields.map(([k, l]) => [l, it.specs[k]]));
+    if (rows) h += `<h3>${esc(g)}</h3>` + rows;
+  });
+  // parâmetros de tipos antigos (se o tipo foi trocado) não somem
+  const known = new Set(t.groups.flatMap(([, f]) => f.map(x => x[0])));
+  const extra = Object.entries(it.specs).filter(([k]) => !known.has(k));
+  if (extra.length) {
+    const label = k => { for (const tt of Object.values(TYPES)) for (const [, f] of tt.groups) for (const [kk, l] of f) if (kk === k) return l; return k; };
+    h += `<h3>Outros dados</h3>` + rowsHtml(extra.map(([k, v]) => [label(k), v]));
+  }
+  const block = (title, v, warn) => v ? `<h3>${title}</h3><div class="txt ${warn ? 'warnbox' : ''}">${esc(v)}</div>` : '';
+  h += block('⚠ Segurança e bloqueio', it.safety, true);
+  h += block('Ligação elétrica', it.wiring) + block('Montagem mecânica', it.mount) + block('Configuração / parametrização', it.config);
+  h += block('Passo a passo da troca', it.procedure);
+  if (it.spares || it.tools) h += `<h3>Materiais e ferramentas</h3>` + rowsHtml([['Peças e materiais', it.spares], ['Ferramentas', it.tools]]);
+  h += block('Testes após a troca', it.tests);
+  if (it.photos.length) h += `<h3>Fotos</h3><div class="ph-row">${it.photos.map(p => `<figure><img src="${p.data}" alt="${esc(p.label)}"><figcaption>${esc(p.label)}</figcaption></figure>`).join('')}</div>`;
+  if (it.history.length) {
+    const hs = [...it.history].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    h += `<h3>Histórico de substituições</h3><table><tr><td class="l" style="width:22%">Data</td><td class="l" style="width:28%">Quem</td><td class="l" style="width:50%">O que foi feito</td></tr>`
+      + hs.map(x => `<tr><td>${esc(fmtDate(x.date) || x.date)}</td><td>${esc(x.who)}</td><td>${esc(x.what)}</td></tr>`).join('') + `</table>`;
+  }
+  h += block('Observações', it.notes);
+  h += `<div class="foot"><span>${it.by ? 'Preenchido/revisado por: <b>' + esc(it.by) + '</b>' : ''}</span><span>Atualizado em ${esc(fmtDate(it.updatedAt) || '—')}</span></div></div>`;
+  $('view-body').innerHTML = h;
+}
+async function shareCurrent() {
+  const url = location.origin + location.pathname + '#' + encodeURIComponent(viewId);
+  const it = items.find(x => x.id === viewId);
+  try { if (navigator.share) { await navigator.share({ title: 'Folha de dados ' + (it && it.tag || ''), url }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copiado.', 'success'); } catch (e) { prompt('Copie o link:', url); }
+}
+function duplicateCurrent() {
+  const it = items.find(x => x.id === viewId); if (!it) return;
+  const copy = JSON.parse(JSON.stringify(it));
+  copy.id = uid(); copy.tag = ''; copy.serial = ''; copy.history = []; copy.mapaId = ''; copy.ts = 0;
+  closeModal('view-modal');
+  openEditor(null, copy);
+  toast('Cópia criada: ajuste TAG, filtro e nº de série.', 'info');
+}
+
+// =========================================================================
+// EDITOR
+// =========================================================================
+function fillSelect(el, opts, blank) { el.innerHTML = (blank ? `<option value="">${esc(blank)}</option>` : '') + opts.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join(''); }
+function openEditor(id, preset) {
+  const src = preset || (id ? items.find(x => x.id === id) : null);
+  draft = src ? JSON.parse(JSON.stringify(src)) : normalize({ id: uid(), type: typeFilter !== 'ALL' ? typeFilter : 'sensor', asset: $('f-asset').value }, 0);
+  const isNew = !id || !items.some(x => x.id === id);
+  draft._isNew = isNew;
+  $('edit-title').textContent = isNew ? 'Nova folha de dados' : 'Editar ' + (draft.tag || 'folha');
+  $('btn-del').classList.toggle('hidden', isNew);
+  $('e-type').innerHTML = Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${t.icon} ${esc(t.label)}</option>`).join('');
+  const assets = ASSETS.includes(draft.asset) || !draft.asset ? ASSETS : [draft.asset, ...ASSETS];
+  const zones = ZONES.includes(draft.zone) || !draft.zone ? ZONES : [draft.zone, ...ZONES];
+  fillSelect($('e-asset'), assets, '— selecione —'); fillSelect($('e-zone'), zones, '— selecione —');
+  const map = { 'e-tag': 'tag', 'e-type': 'type', 'e-title': 'title', 'e-asset': 'asset', 'e-zone': 'zone', 'e-am': 'amCode', 'e-maker': 'maker', 'e-model': 'model', 'e-pn': 'pn', 'e-serial': 'serial', 'e-equiv': 'equiv', 'e-by': 'by' };
+  for (const k in map) $(k).value = draft[map[k]] || '';
+  TEXT_FIELDS.forEach(([k]) => $('e-' + k).value = draft[k] || '');
+  $('pick-q').value = '';
+  $('view-modal').classList.add('hidden');
+  renderSpecFields(); renderLinked(); renderPhotos(); renderHist();
+  openModal('edit-modal');
+}
+function collectSpecs() {
+  document.querySelectorAll('#spec-fields [data-spec]').forEach(el => {
+    const v = el.value.trim(); if (v) draft.specs[el.dataset.spec] = v; else delete draft.specs[el.dataset.spec];
+  });
+}
+function renderSpecFields() {
+  if (document.querySelector('#spec-fields [data-spec]')) collectSpecs();
+  draft.type = $('e-type').value;
+  const t = TYPES[draft.type];
+  $('spec-legend').textContent = 'Parâmetros técnicos — ' + t.label;
+  $('spec-fields').innerHTML = t.groups.map(([g, fields]) => `<div class="sub-h">${esc(g)}</div><div class="row c2">` +
+    fields.map(([k, l, ph]) => `<div class="field"><label>${esc(l)}</label><input data-spec="${k}" value="${esc(draft.specs[k] || '')}" placeholder="${esc(ph || '')}"></div>`).join('') + `</div>`).join('');
+}
+// ---- vínculo com MapaAM ----
+function renderLinked() {
+  const m = draft.mapaId ? mapaItems.find(x => x.id === draft.mapaId) : null;
+  const box = $('linked-box');
+  if (draft.mapaId) {
+    box.classList.remove('hidden');
+    box.innerHTML = m
+      ? `<div><b>✓ Vinculado:</b> ${esc(m.name || '')}<br><span class="mono" style="color:var(--amber2)">AM ${esc(m.amCode || '—')}</span> · <span style="color:var(--tx2)">${esc(m.model || '')}</span></div><button class="btn sm" onclick="unlink()">Desvincular</button>`
+      : `<div><b>⚠ Componente do MapaAM não encontrado</b> (pode ter sido excluído ou ainda não carregou).</div><button class="btn sm" onclick="unlink()">Desvincular</button>`;
+    $('picker-wrap').classList.add('hidden');
+  } else {
+    box.classList.add('hidden'); $('picker-wrap').classList.remove('hidden');
+  }
+  $('pick-hint').textContent = mapaItems.length
+    ? 'Ao vincular, o código AM, o modelo, o filtro e a região vêm do MapaAM.'
+    : 'Nenhum componente do MapaAM carregado ainda (abra o MapaAM neste aparelho ou conecte à nuvem). Pode preencher à mão.';
+}
+function renderPicker() {
+  const q = $('pick-q').value.trim().toLowerCase(), list = $('pick-list');
+  if (!mapaItems.length) { list.classList.add('hidden'); return; }
+  const used = new Set(items.filter(x => x.id !== draft.id && x.mapaId).map(x => x.mapaId));
+  const res = mapaItems.filter(m => !q || q.split(/\s+/).every(w => [m.amCode, m.name, m.model, m.asset, m.zone].join(' ').toLowerCase().includes(w))).slice(0, 30);
+  list.innerHTML = res.length ? res.map(m => `<button onclick="pickMapa('${esc(m.id)}')">
+      <div class="am">${esc(m.amCode || 'sem código')} ${used.has(m.id) ? '<span style="color:var(--tx3)">· já tem folha</span>' : ''}</div>
+      <div class="nm">${esc(m.name || '')}</div><div class="mt">${esc([m.model, m.asset, m.zone].filter(Boolean).join(' · '))}</div></button>`).join('')
+    : `<div style="padding:10px 12px;color:var(--tx3);font-size:13px">Nada encontrado.</div>`;
+  list.classList.remove('hidden');
+}
+function pickMapa(id) {
+  const m = mapaItems.find(x => x.id === id); if (!m) return;
+  draft.mapaId = m.id;
+  if (m.amCode) $('e-am').value = m.amCode;
+  if (!$('e-title').value.trim() && m.name) $('e-title').value = m.name;
+  if (!$('e-model').value.trim() && m.model) {
+    // MapaAM costuma guardar "Fabricante Modelo" num campo só
+    const parts = String(m.model).split(/\s+/);
+    if (!$('e-maker').value.trim() && parts.length > 1) { $('e-maker').value = parts[0]; $('e-model').value = parts.slice(1).join(' '); }
+    else $('e-model').value = m.model;
+  }
+  if (m.asset) { if (![...$('e-asset').options].some(o => o.value === m.asset)) $('e-asset').insertAdjacentHTML('beforeend', `<option>${esc(m.asset)}</option>`); $('e-asset').value = m.asset; }
+  if (m.zone) { if (![...$('e-zone').options].some(o => o.value === m.zone)) $('e-zone').insertAdjacentHTML('beforeend', `<option>${esc(m.zone)}</option>`); $('e-zone').value = m.zone; }
+  if (draft._isNew && !Object.keys(draft.specs).length) {
+    const n = (m.name || '').toLowerCase();
+    const guess = /motor|redutor/.test(n) ? 'motor' : /inversor|soft/.test(n) ? 'drive' : /v[áa]lvula|atuador|solenoide/.test(n) ? 'valve' : /sensor|transmissor|chave|pressostato|termo|n[íi]vel/.test(n) ? 'sensor' : '';
+    if (guess) { $('e-type').value = guess; renderSpecFields(); }
+  }
+  $('pick-list').classList.add('hidden'); $('pick-q').value = '';
+  renderLinked();
+}
+function unlink() { draft.mapaId = ''; renderLinked(); }
+document.addEventListener('click', e => { if (!e.target.closest('.picker')) $('pick-list').classList.add('hidden'); });
+
+// ---- fotos ----
+function renderPhotos() {
+  const labels = ['Placa', 'Instalação', 'Ligação / bornes', 'Vista geral', 'Detalhe'];
+  $('photos').innerHTML = draft.photos.map((p, i) => `<div class="ph"><img src="${p.data}" alt=""><button class="x" onclick="draft.photos.splice(${i},1);renderPhotos()" aria-label="remover">×</button>
+    <select onchange="draft.photos[${i}].label=this.value">${(labels.includes(p.label) ? labels : [p.label, ...labels]).map(l => `<option ${l === p.label ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`).join('');
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { const img = new Image(); img.onload = () => {
+      const max = 1000, s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.68));
+    }; img.onerror = rej; img.src = r.result; };
+    r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+async function addPhotos(input) {
+  const files = [...input.files]; input.value = '';
+  for (const f of files) {
+    if (draft.photos.length >= 4) { toast('Máximo de 4 fotos por folha.', 'error'); break; }
+    try { const data = await shrink(f); draft.photos.push({ label: ['Placa', 'Instalação', 'Ligação / bornes', 'Vista geral'][draft.photos.length] || 'Detalhe', data }); }
+    catch (e) { toast('Não consegui ler essa imagem.', 'error'); }
+  }
+  renderPhotos();
+}
+
+// ---- histórico ----
+function renderHist() {
+  $('hist').innerHTML = draft.history.length ? draft.history.map((h, i) => `<div class="hist-item">
+    <input type="date" value="${esc(h.date)}" onchange="draft.history[${i}].date=this.value">
+    <input placeholder="quem trocou" value="${esc(h.who)}" oninput="draft.history[${i}].who=this.value">
+    <input placeholder="o que foi feito (ex.: trocado por novo, nº série 12345)" value="${esc(h.what)}" oninput="draft.history[${i}].what=this.value">
+    <button class="x" onclick="draft.history.splice(${i},1);renderHist()" aria-label="remover">×</button></div>`).join('')
+    : '<p class="hint">Nenhuma troca registrada.</p>';
+}
+function addHist() { draft.history.unshift({ date: today(), who: '', what: '' }); renderHist(); }
+
+// ---- salvar ----
+function saveEditor() {
+  collectSpecs();
+  const g = id => $(id).value.trim();
+  Object.assign(draft, {
+    tag: g('e-tag').toUpperCase(), type: $('e-type').value, title: g('e-title'), asset: $('e-asset').value, zone: $('e-zone').value,
+    amCode: g('e-am'), maker: g('e-maker'), model: g('e-model'), pn: g('e-pn'), serial: g('e-serial'), equiv: g('e-equiv'), by: g('e-by')
+  });
+  TEXT_FIELDS.forEach(([k]) => draft[k] = g('e-' + k));
+  const miss = [];
+  if (!draft.tag) miss.push('TAG'); if (!draft.title) miss.push('descrição'); if (!draft.maker) miss.push('fabricante'); if (!draft.model) miss.push('modelo');
+  if (miss.length) { toast('Preencha: ' + miss.join(', ') + '.', 'error'); return; }
+  const dup = items.find(x => x.id !== draft.id && x.tag === draft.tag && x.asset === draft.asset);
+  const go = () => {
+    draft.history = draft.history.filter(h => h.date || h.who || h.what);
+    draft.updatedAt = today(); draft.ts = Date.now();
+    const it = normalize(draft, 0);
+    storeItem(it);
+    closeModal('edit-modal');
+    toast('Folha salva.', 'success');
+    openView(it.id);
+  };
+  if (dup) confirmBox('TAG repetida', `Já existe a folha ${draft.tag} em "${draft.asset || 'sem filtro'}". Salvar mesmo assim?`, 'Salvar', go);
+  else go();
+}
+function cancelEdit() {
+  const wasId = draft && !draft._isNew ? draft.id : null;
+  closeModal('edit-modal'); draft = null;
+  if (wasId) openView(wasId);
+}
+function deleteCurrent() {
+  const id = draft.id, tag = draft.tag || 'esta folha';
+  confirmBox('Excluir folha?', `A folha ${tag} será apagada para toda a equipe. Recomendo fazer um backup antes.`, 'Excluir', () => {
+    closeModal('edit-modal'); removeItem(id); toast('Folha excluída.', 'success');
+  });
+}
+
+// =========================================================================
+// EXPORTAR / IMPORTAR
+// =========================================================================
+function exportJson() {
+  download(JSON.stringify({ app: 'folha-dados', version: 1, exportedAt: new Date().toISOString(), items }, null, 1), 'application/json', `folhas-de-dados-${today()}.json`);
+}
+function importJson(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const data = JSON.parse(r.result);
+      const arr = (Array.isArray(data) ? data : data.items || []).map(normalize);
+      if (!arr.length) throw new Error('vazio');
+      confirmBox('Restaurar backup?', `${arr.length} folhas serão juntadas às atuais (mesma folha é substituída).`, 'Restaurar', async () => {
+        arr.forEach(it => { const i = items.findIndex(x => x.id === it.id); if (i === -1) items.push(it); else items[i] = it; });
+        cacheLocal(); renderAll();
+        if (cloud && db) {
+          try { for (let i = 0; i < arr.length; i += 15) { const b = db.batch(); arr.slice(i, i + 15).forEach(it => b.set(db.collection(FB_COLLECTION).doc(it.id), it)); await b.commit(); } }
+          catch (e) { toast('Restaurado no aparelho; falhou na nuvem.', 'error'); return; }
+        }
+        toast(`${arr.length} folhas restauradas.`, 'success');
+      });
+    } catch (e) { toast('Arquivo de backup inválido.', 'error'); }
+  };
+  r.readAsText(f);
+}
+function exportCsv() {
+  const specKeys = []; const specLabel = {};
+  Object.values(TYPES).forEach(t => t.groups.forEach(([, f]) => f.forEach(([k, l]) => { if (!specLabel[k]) { specKeys.push(k); specLabel[k] = l; } })));
+  const used = specKeys.filter(k => items.some(it => it.specs[k]));
+  const head = ['TAG', 'Tipo', 'Descrição', 'Equipamento', 'Região', 'Código AM', 'Fabricante', 'Modelo', 'Part number', 'Nº série', 'Substitutos', ...used.map(k => specLabel[k]), ...TEXT_FIELDS.map(x => x[1]), 'Última troca', 'Revisado por', 'Atualizado'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = items.map(it => {
+    const last = [...it.history].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+    return [it.tag, TYPES[it.type].label, it.title, it.asset, it.zone, amOf(it), it.maker, it.model, it.pn, it.serial, it.equiv, ...used.map(k => it.specs[k] || ''), ...TEXT_FIELDS.map(([k]) => it[k]), last ? fmtDate(last.date) + ' ' + last.what : '', it.by, fmtDate(it.updatedAt)].map(q).join(';');
+  });
+  download('﻿' + [head.map(q).join(';'), ...rows].join('\r\n'), 'text/csv;charset=utf-8', `folhas-de-dados-${today()}.csv`);
+}
+
+// =========================================================================
+// INÍCIO
+// =========================================================================
+function init() {
+  fillSelect($('f-asset'), ASSETS, 'Todos os equipamentos');
+  loadLocal(); renderAll(); setSync('local');
+  const openFromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && items.some(x => x.id === id)) openView(id); };
+  openFromHash();
+  window.addEventListener('hashchange', openFromHash);
+  connectCloud(getFbConfig()).then(() => { if (!viewId) openFromHash(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('confirm-modal').classList.contains('hidden')) closeModal('confirm-modal');
+    else if (!$('settings-modal').classList.contains('hidden')) closeModal('settings-modal');
+    else if (!$('view-modal').classList.contains('hidden')) closeModal('view-modal');
+  });
+}
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
