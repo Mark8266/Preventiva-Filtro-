@@ -4,152 +4,175 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Folha de Dados – Instrumentos dos Filtros Cerâmicos</title>
-<meta name="theme-color" content="#0b1120" />
+<meta name="theme-color" content="#1c2632" />
 <style>
   :root {
-    --bg: #0b1120; --panel: #111a2e; --panel2: #16223b; --line: #24324f; --line2: #334366;
-    --tx: #e8eef8; --tx2: #a6b3c9; --tx3: #71819d;
-    --amber: #f5a524; --amber2: #ffc861; --ok: #22c38e; --err: #f2566b; --sky: #4cc3f5;
-    --r: 14px;
-    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "JetBrains Mono", monospace;
+    --bg: #eef1f5; --panel: #ffffff; --panel2: #f6f8fb; --line: #d8dee8; --line2: #c3ccd9;
+    --tx: #17202c; --tx2: #4d5a6c; --tx3: #7a8699;
+    --hd: #1c2632; --hd2: #263241; --hdtx: #e9eef5; --hdtx2: #9aa7b8;
+    --acc: #1f5fbf; --acc2: #184c99; --accbg: #e8f0fc;
+    --ok: #1d7a4f; --okbg: #e7f4ed; --warn: #9a5b00; --warnbg: #fdf3e1; --err: #b42335; --errbg: #fbe9eb;
+    --r: 6px;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Roboto Mono", monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--tx); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
+  html, body { margin: 0; background: var(--bg); color: var(--tx); font: 14.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif; -webkit-font-smoothing: antialiased; }
   input, select, textarea, button { font: inherit; color: inherit; }
   input, select, textarea { font-size: 16px; } /* evita zoom no iPhone */
   button { cursor: pointer; }
   .hidden { display: none !important; }
   .mono { font-family: var(--mono); }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  header.top { position: sticky; top: 0; z-index: 20; background: rgba(13,20,36,.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-  .top-in { max-width: 1100px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
-  .brand { display: flex; gap: 10px; align-items: center; }
-  .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--amber), #e86a1a); display: grid; place-items: center; color: #111; font-weight: 900; font-size: 13px; letter-spacing: -.5px; }
-  .brand h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
-  .brand h1 span { color: var(--amber); }
-  .brand p { margin: 0; font-size: 12px; color: var(--tx2); }
-  .sync { display: inline-flex; gap: 6px; align-items: center; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px; background: var(--panel2); border: 1px solid var(--line); color: var(--tx2); margin-left: 6px; vertical-align: middle; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tx3); }
-  .dot.online { background: var(--ok); } .dot.offline { background: var(--amber); } .dot.error { background: var(--err); }
-  .dot.connecting { background: var(--sky); animation: blink 1s infinite; }
+  header.top { position: sticky; top: 0; z-index: 20; background: var(--hd); color: var(--hdtx); border-bottom: 3px solid var(--acc); }
+  .top-in { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+  .brand { display: flex; gap: 11px; align-items: center; }
+  .logo { width: 36px; height: 36px; border-radius: 5px; background: var(--acc); display: grid; place-items: center; color: #fff; }
+  .logo svg.i { width: 20px; height: 20px; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: .1px; display: flex; align-items: center; gap: 8px; }
+  .brand p { margin: 0; font-size: 12px; color: var(--hdtx2); }
+  .sync { display: inline-flex; gap: 6px; align-items: center; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 3px; background: var(--hd2); border: 1px solid #3a4758; color: var(--hdtx2); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #8391a3; }
+  .dot.online { background: #34c27e; } .dot.offline { background: #e0a030; } .dot.error { background: #e5485d; }
+  .dot.connecting { background: #5aa9f0; animation: blink 1s infinite; }
   @keyframes blink { 50% { opacity: .3; } }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  header .btn { background: var(--hd2); border-color: #3a4758; color: var(--hdtx); }
+  header .btn:hover { border-color: #5b6a7e; }
+  header .btn.pri { background: var(--acc); border-color: var(--acc); color: #fff; }
 
-  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 11px; border: 1px solid var(--line2); background: var(--panel2); font-size: 14px; font-weight: 600; }
-  .btn:hover { border-color: var(--tx3); }
-  .btn.pri { background: var(--amber); color: #111; border-color: var(--amber); font-weight: 800; }
-  .btn.pri:hover { background: var(--amber2); }
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--panel); font-size: 13.5px; font-weight: 600; color: var(--tx); text-decoration: none; white-space: nowrap; }
+  .btn:hover { border-color: var(--tx3); background: var(--panel2); }
+  .btn.pri { background: var(--acc); color: #fff; border-color: var(--acc); }
+  .btn.pri:hover { background: var(--acc2); border-color: var(--acc2); }
   .btn.ghost { background: transparent; }
-  a.btn { color: var(--tx); text-decoration: none; }
-  .btn.danger { color: var(--err); border-color: #5a2733; background: transparent; }
-  .btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 9px; }
+  a.btn { color: inherit; }
+  .btn.danger { color: var(--err); border-color: #e3b3ba; background: var(--panel); }
+  .btn.danger:hover { background: var(--errbg); }
+  .btn.sm { padding: 6px 10px; font-size: 13px; }
 
-  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
-  .filters { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+  .filters { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
   @media (min-width: 720px) { .filters { grid-template-columns: 2fr 1fr 1fr; } }
   .field input, .field select, .field textarea, .filters input, .filters select {
-    width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); outline: none;
+    width: 100%; padding: 9px 11px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--panel); outline: none; color: var(--tx);
   }
   .field textarea { min-height: 84px; resize: vertical; }
-  .field input:focus, .field select:focus, .field textarea:focus, .filters input:focus, .filters select:focus { border-color: var(--amber); }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-  .chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; font-weight: 600; color: var(--tx2); }
-  .chip.on { background: var(--amber); color: #111; border-color: var(--amber); }
-  .count { font-size: 12px; color: var(--tx3); margin: 0 0 10px; }
+  .field input:focus, .field select:focus, .field textarea:focus, .filters input:focus, .filters select:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(31,95,191,.15); }
+  ::placeholder { color: #a3adbb; }
+  .chips { display: flex; flex-wrap: wrap; margin-bottom: 14px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); overflow: hidden; width: fit-content; max-width: 100%; }
+  @media (max-width: 719px) { .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch; } .chip { white-space: nowrap; } }
+  .chip { padding: 7px 12px; border: 0; border-right: 1px solid var(--line); background: transparent; font-size: 13px; font-weight: 600; color: var(--tx2); }
+  .chip:last-child { border-right: 0; }
+  .chip .n { font-weight: 500; color: var(--tx3); margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .chip.on { background: var(--accbg); color: var(--acc2); box-shadow: inset 0 -2px 0 var(--acc); }
+  .chip.on .n { color: var(--acc); }
+  .count { font-size: 12px; color: var(--tx3); margin: 0 0 8px; text-transform: uppercase; letter-spacing: .4px; font-weight: 600; }
 
-  .grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 1020px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
-  .card { text-align: left; width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; gap: 12px; }
-  .card:hover { border-color: var(--line2); }
-  .thumb { width: 62px; height: 62px; border-radius: 10px; flex: none; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; font-size: 24px; }
+  .grid { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .card { text-align: left; width: 100%; background: var(--panel); border: 0; border-bottom: 1px solid var(--line); padding: 11px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .card:last-child { border-bottom: 0; }
+  .card:hover { background: var(--panel2); }
+  .thumb { width: 50px; height: 50px; border-radius: 4px; flex: none; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; font: 700 11px var(--mono); color: var(--tx2); letter-spacing: .5px; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .card .tag { font-family: var(--mono); font-weight: 700; color: var(--amber2); font-size: 13px; }
-  .card .ti { font-weight: 700; font-size: 14px; margin: 2px 0 4px; }
-  .card .sub { font-size: 12px; color: var(--tx2); }
+  .thumb.t-motor { border-left: 3px solid #3b6ea8; } .thumb.t-sensor { border-left: 3px solid #2f8a7a; }
+  .thumb.t-drive { border-left: 3px solid #7a5aa8; } .thumb.t-valve { border-left: 3px solid #a8743b; } .thumb.t-other { border-left: 3px solid #8391a3; }
+  .card .main { min-width: 0; flex: 1; display: grid; grid-template-columns: 1fr; gap: 2px 18px; }
+  @media (min-width: 860px) { .card .main { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 1.6fr); align-items: start; } .card .badges { grid-column: 1 / -1; } }
+  .card .tag { font-family: var(--mono); font-weight: 700; color: var(--acc2); font-size: 13px; }
+  .card .ti { font-weight: 600; font-size: 14px; margin: 1px 0 2px; }
+  .card .sub { font-size: 12.5px; color: var(--tx2); }
+  .card .lbl { display: none; font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--tx3); font-weight: 600; }
+  @media (min-width: 860px) { .card .lbl { display: block; } }
   .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
-  .bd { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line); color: var(--tx2); }
-  .bd.link { color: var(--ok); border-color: #1d5443; }
-  .bd.warn { color: var(--amber); border-color: #5d4515; }
-  .empty { text-align: center; color: var(--tx2); padding: 40px 16px; border: 1px dashed var(--line2); border-radius: var(--r); }
+  .bd { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 3px; background: var(--panel2); border: 1px solid var(--line); color: var(--tx2); }
+  .bd svg.i { width: 12px; height: 12px; }
+  .bd.link { color: var(--ok); background: var(--okbg); border-color: #b9dcc9; }
+  .bd.warn { color: var(--warn); background: var(--warnbg); border-color: #ecd3a5; }
+  .empty { text-align: center; color: var(--tx2); padding: 44px 16px; }
+  .empty svg.i { width: 36px; height: 36px; color: var(--tx3); stroke-width: 1.5; margin-bottom: 6px; }
 
   /* Modais */
-  .modal { position: fixed; inset: 0; z-index: 40; background: rgba(3,7,15,.75); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 0; }
+  .modal { position: fixed; inset: 0; z-index: 40; background: rgba(15,22,32,.55); display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 0; }
   @media (min-width: 720px) { .modal { padding: 28px 16px; } }
-  .sheet { background: var(--bg); width: 100%; max-width: 860px; min-height: 100vh; border: 1px solid var(--line); }
-  @media (min-width: 720px) { .sheet { min-height: 0; border-radius: 18px; } }
-  .sheet-hd { position: sticky; top: 0; z-index: 2; background: rgba(13,20,36,.97); border-bottom: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-  .sheet-hd h2 { margin: 0; font-size: 16px; }
+  .sheet { background: var(--bg); width: 100%; max-width: 880px; min-height: 100vh; border: 1px solid var(--line2); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  @media (min-width: 720px) { .sheet { min-height: 0; border-radius: 8px; overflow: hidden; } }
+  .sheet-hd { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .sheet-hd h2 { margin: 0; font-size: 15px; font-weight: 700; }
   .sheet-bd { padding: 16px; }
-  .small-modal .sheet { max-width: 520px; min-height: 0; margin: auto 0; border-radius: 18px; }
+  .small-modal .sheet { max-width: 520px; min-height: 0; margin: auto 0; border-radius: 8px; }
   @media (max-width: 719px) { .small-modal { padding: 16px; align-items: center; } }
 
-  fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 4px; margin: 0 0 14px; background: var(--panel); }
-  legend { padding: 0 6px; font-weight: 800; font-size: 13px; color: var(--amber2); text-transform: uppercase; letter-spacing: .5px; }
-  .hint { font-size: 12px; color: var(--tx3); margin: -2px 0 10px; }
-  .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 0 14px 4px; margin: 0 0 14px; background: var(--panel); }
+  legend { float: left; width: calc(100% + 28px); margin: 0 -14px 12px; padding: 9px 14px; font-weight: 700; font-size: 12px; color: var(--tx2); text-transform: uppercase; letter-spacing: .6px; background: var(--panel2); border-bottom: 1px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+  legend + * { clear: both; }
+  .hint { font-size: 12px; color: var(--tx3); margin: 0 0 10px; }
+  .row { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
   @media (min-width: 600px) { .row.c2 { grid-template-columns: 1fr 1fr; } .row.c3 { grid-template-columns: 1fr 1fr 1fr; } }
   .field { margin-bottom: 10px; }
-  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--tx2); margin-bottom: 4px; }
-  .field label .req { color: var(--amber); }
-  .sub-h { font-size: 12px; font-weight: 800; color: var(--sky); margin: 6px 0 8px; text-transform: uppercase; letter-spacing: .4px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--tx2); margin-bottom: 4px; }
+  .field label .req { color: var(--err); }
+  .sub-h { font-size: 11.5px; font-weight: 700; color: var(--acc2); margin: 6px 0 8px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px dashed var(--line); padding-bottom: 4px; }
 
   .picker { position: relative; }
-  .pick-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel2); border: 1px solid var(--line2); border-radius: 11px; margin-top: 4px; max-height: 280px; overflow-y: auto; box-shadow: 0 14px 30px rgba(0,0,0,.45); }
-  .pick-list button { display: block; width: 100%; text-align: left; padding: 9px 12px; background: none; border: 0; border-bottom: 1px solid var(--line); }
-  .pick-list button:hover { background: var(--panel); }
-  .pick-list .am { font-family: var(--mono); color: var(--amber2); font-size: 12px; }
+  .pick-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); margin-top: 3px; max-height: 280px; overflow-y: auto; box-shadow: 0 12px 28px rgba(20,30,45,.18); }
+  .pick-list button { display: block; width: 100%; text-align: left; padding: 8px 12px; background: none; border: 0; border-bottom: 1px solid var(--line); }
+  .pick-list button:hover { background: var(--accbg); }
+  .pick-list .am { font-family: var(--mono); color: var(--acc2); font-size: 12px; font-weight: 700; }
   .pick-list .nm { font-size: 13px; }
-  .pick-list .mt { font-size: 11px; color: var(--tx3); }
-  .linked { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 11px; border: 1px solid #1d5443; background: rgba(34,195,142,.07); margin-bottom: 10px; font-size: 13px; }
+  .pick-list .mt { font-size: 11.5px; color: var(--tx3); }
+  .linked { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 12px; border-radius: var(--r); border: 1px solid #b9dcc9; background: var(--okbg); margin-bottom: 10px; font-size: 13px; }
+  .linked.bad { border-color: #ecd3a5; background: var(--warnbg); }
+  .linked b { display: inline-flex; align-items: center; gap: 5px; }
 
   .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 10px; }
-  .ph { position: relative; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; background: var(--panel2); }
+  .ph { position: relative; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--panel2); }
   .ph img { width: 100%; height: 110px; object-fit: cover; display: block; }
   .ph select { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 6px; font-size: 13px; background: var(--panel); }
-  .ph .x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-weight: 800; }
+  .ph .x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 4px; border: 0; background: rgba(20,28,40,.75); color: #fff; display: grid; place-items: center; }
 
-  .hist-item { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 11px; margin-bottom: 8px; background: var(--panel2); }
-  @media (min-width: 600px) { .hist-item { grid-template-columns: 140px 1fr 1fr 34px; align-items: start; } }
-  .hist-item input { padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); width: 100%; }
-  .hist-item .x { height: 38px; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--err); font-weight: 800; }
+  .hist-item { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 8px; background: var(--panel2); }
+  @media (min-width: 600px) { .hist-item { grid-template-columns: 150px 1fr 1.6fr 36px; align-items: start; } }
+  .hist-item input { padding: 8px 10px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--panel); width: 100%; }
+  .hist-item .x { height: 38px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--panel); color: var(--err); display: grid; place-items: center; }
 
   /* Folha de dados (visualização / impressão) */
-  .ds { background: #fff; color: #10151f; border-radius: 14px; padding: 18px; }
-  .ds-head { display: flex; justify-content: space-between; gap: 12px; border-bottom: 3px solid #10151f; padding-bottom: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-  .ds-head .k { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: #6b7280; }
-  .ds-head .tagv { font-family: var(--mono); font-size: 22px; font-weight: 800; }
-  .ds-head .tt { font-size: 16px; font-weight: 700; }
+  .ds { background: #fff; color: #10151f; border-radius: 6px; padding: 20px; border: 1px solid var(--line); }
+  .ds-head { display: flex; justify-content: space-between; gap: 12px; border-bottom: 2px solid #10151f; padding-bottom: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .ds-head .k { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: #6b7280; }
+  .ds-head .tagv { font-family: var(--mono); font-size: 21px; font-weight: 700; }
+  .ds-head .tt { font-size: 15px; font-weight: 600; }
   .ds-head .am { text-align: right; }
   .ds-head .am b { font-family: var(--mono); font-size: 18px; }
-  .ds h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; background: #10151f; color: #fff; padding: 5px 9px; margin: 14px 0 0; border-radius: 4px 4px 0 0; }
-  .ds table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  .ds td { border: 1px solid #cfd5df; padding: 6px 9px; vertical-align: top; }
-  .ds td.l { width: 38%; background: #f2f4f8; font-weight: 700; color: #374151; }
-  .ds .txt { border: 1px solid #cfd5df; padding: 9px; font-size: 13.5px; white-space: pre-wrap; }
-  .ds .warnbox { border: 2px solid #d97706; background: #fff7e6; }
-  .ds .ph-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; border: 1px solid #cfd5df; padding: 8px; }
+  .ds h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .7px; background: #2b3645; color: #fff; padding: 5px 9px; margin: 14px 0 0; display: flex; align-items: center; gap: 6px; }
+  .ds h3 svg.i { width: 13px; height: 13px; }
+  .ds h3.warn { background: #9a5b00; }
+  .ds table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ds td { border: 1px solid #d3d9e2; padding: 6px 9px; vertical-align: top; }
+  .ds td.l { width: 38%; background: #f3f5f8; font-weight: 600; color: #374151; }
+  .ds .txt { border: 1px solid #d3d9e2; padding: 9px; font-size: 13px; white-space: pre-wrap; }
+  .ds .warnbox { border: 1px solid #d9a441; background: #fdf6e7; }
+  .ds .ph-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; border: 1px solid #d3d9e2; padding: 8px; }
   .ds .ph-row figure { margin: 0; }
-  .ds .ph-row img { width: 100%; max-height: 220px; object-fit: contain; background: #f2f4f8; border-radius: 4px; }
-  .ds .ph-row figcaption { font-size: 11.5px; font-weight: 700; color: #4b5563; margin-top: 3px; }
-  .ds .foot { margin-top: 14px; font-size: 11.5px; color: #6b7280; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .ds .ph-row img { width: 100%; max-height: 220px; object-fit: contain; background: #f3f5f8; }
+  .ds .ph-row figcaption { font-size: 11px; font-weight: 600; color: #4b5563; margin-top: 3px; }
+  .ds .foot { margin-top: 14px; font-size: 11px; color: #6b7280; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid #d3d9e2; padding-top: 8px; }
   .ds .na { color: #9ca3af; }
 
   #toasts { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
-  .toast { padding: 10px 14px; border-radius: 11px; font-weight: 700; font-size: 14px; background: #1c2840; border: 1px solid var(--line2); box-shadow: 0 10px 24px rgba(0,0,0,.4); transition: opacity .3s; }
-  .toast.ok { background: #0f5c45; border-color: #22c38e; } .toast.err { background: #6b1d2a; border-color: #f2566b; }
+  .toast { padding: 9px 14px; border-radius: var(--r); font-weight: 600; font-size: 13.5px; background: #263241; color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.25); transition: opacity .3s; border-left: 4px solid #8391a3; }
+  .toast.ok { border-left-color: #34c27e; } .toast.err { border-left-color: #e5485d; }
 
   @media print {
     @page { margin: 12mm; }
     body { background: #fff; }
     body > *:not(#view-modal) { display: none !important; }
     #view-modal { position: static; background: none; padding: 0; display: block; overflow: visible; }
-    #view-modal .sheet { border: 0; max-width: none; min-height: 0; background: #fff; }
+    #view-modal .sheet { border: 0; max-width: none; min-height: 0; background: #fff; box-shadow: none; }
     #view-modal .sheet-hd { display: none; }
     #view-modal .sheet-bd { padding: 0; }
-    .ds { border-radius: 0; padding: 0; }
-    .ds h3 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .ds td.l, .ds .warnbox { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ds { border: 0; padding: 0; }
+    .ds h3, .ds td.l, .ds .warnbox { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .ds table, .ds .txt, .ds figure { break-inside: avoid; }
   }
 </style>
@@ -159,18 +182,18 @@
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <div class="logo">FD</div>
+      <div class="logo"><i data-ic="file"></i></div>
       <div>
-        <h1>Folha de <span>Dados</span>
+        <h1>Folha de Dados
           <button class="sync" id="sync-badge" onclick="openSettings()" title="Sincronização"><span class="dot" id="sync-dot"></span><span id="sync-text">Local</span></button>
         </h1>
         <p>Instrumentos e equipamentos dos filtros cerâmicos</p>
       </div>
     </div>
     <div class="actions">
-      <a class="btn ghost" href="mapa-am.html" title="Abrir o MapaAM">↗ MapaAM</a>
-      <button class="btn" onclick="openSettings()">☰ Dados</button>
-      <button class="btn pri" onclick="openEditor()">＋ Nova folha</button>
+      <a class="btn ghost" href="mapa-am.html" title="Abrir o MapaAM"><i data-ic="ext"></i>MapaAM</a>
+      <button class="btn" onclick="openSettings()"><i data-ic="db"></i>Dados</button>
+      <button class="btn pri" onclick="openEditor()"><i data-ic="plus"></i>Nova folha</button>
     </div>
   </div>
 </header>
@@ -194,12 +217,12 @@
 <div class="modal hidden" id="view-modal" onclick="if(event.target===this)closeModal('view-modal')">
   <div class="sheet">
     <div class="sheet-hd">
-      <button class="btn ghost sm" onclick="closeModal('view-modal')">← Voltar</button>
+      <button class="btn ghost sm" onclick="closeModal('view-modal')"><i data-ic="back"></i>Voltar</button>
       <div class="actions">
-        <button class="btn sm" onclick="shareCurrent()">🔗 Link</button>
-        <button class="btn sm" onclick="window.print()">🖨 Imprimir / PDF</button>
-        <button class="btn sm" onclick="duplicateCurrent()">⧉ Duplicar</button>
-        <button class="btn pri sm" onclick="openEditor(viewId)">✎ Editar</button>
+        <button class="btn sm" onclick="shareCurrent()"><i data-ic="link"></i>Link</button>
+        <button class="btn sm" onclick="window.print()"><i data-ic="print"></i>Imprimir / PDF</button>
+        <button class="btn sm" onclick="duplicateCurrent()"><i data-ic="copy"></i>Duplicar</button>
+        <button class="btn pri sm" onclick="openEditor(viewId)"><i data-ic="edit"></i>Editar</button>
       </div>
     </div>
     <div class="sheet-bd"><div id="view-body"></div></div>
@@ -270,7 +293,7 @@
 
       <fieldset>
         <legend>Substituição</legend>
-        <div class="field"><label>⚠ Segurança e bloqueio (LOTO)</label><textarea id="e-safety" placeholder="ex.: Desligar e bloquear disjuntor Q12 no CCM. Fechar válvula de vácuo e despressurizar a linha. Ambiente com ácido: luva e óculos."></textarea></div>
+        <div class="field"><label>Segurança e bloqueio (LOTO)</label><textarea id="e-safety" placeholder="ex.: Desligar e bloquear disjuntor Q12 no CCM. Fechar válvula de vácuo e despressurizar a linha. Ambiente com ácido: luva e óculos."></textarea></div>
         <div class="field"><label>Passo a passo da troca</label><textarea id="e-procedure" style="min-height:120px" placeholder="1. …&#10;2. …&#10;3. …"></textarea></div>
         <div class="row c2">
           <div class="field"><label>Peças e materiais necessários</label><textarea id="e-spares" placeholder="ex.: anel de vedação, prensa-cabo M20, fita veda-rosca"></textarea></div>
@@ -283,13 +306,13 @@
         <legend>Fotos</legend>
         <p class="hint">Placa, instalação, ligação. As fotos são reduzidas para caber na nuvem (máx. 4).</p>
         <div class="photos" id="photos"></div>
-        <label class="btn sm" style="margin-bottom:12px">📷 Adicionar foto<input type="file" accept="image/*" multiple class="hidden" onchange="addPhotos(this)" /></label>
+        <label class="btn sm" style="margin-bottom:12px"><i data-ic="camera"></i>Adicionar foto<input type="file" accept="image/*" multiple class="hidden" onchange="addPhotos(this)" /></label>
       </fieldset>
 
       <fieldset>
         <legend>Histórico de substituições</legend>
         <div id="hist"></div>
-        <button class="btn sm" style="margin-bottom:12px" onclick="addHist()">＋ Registrar troca</button>
+        <button class="btn sm" style="margin-bottom:12px" onclick="addHist()"><i data-ic="plus"></i>Registrar troca</button>
       </fieldset>
 
       <fieldset>
@@ -312,14 +335,14 @@
     <div class="sheet-bd">
       <p id="settings-status" style="margin-top:0;color:var(--tx2);font-size:14px"></p>
       <div class="actions" style="margin-bottom:14px">
-        <button class="btn sm" onclick="connectCloud(getFbConfig())">↻ Reconectar</button>
+        <button class="btn sm" onclick="connectCloud(getFbConfig())"><i data-ic="refresh"></i>Reconectar</button>
       </div>
       <fieldset>
         <legend>Backup e planilha</legend>
         <div class="actions" style="margin-bottom:10px">
-          <button class="btn sm" onclick="exportCsv()">⬇ Planilha (CSV)</button>
-          <button class="btn sm" onclick="exportJson()">⬇ Backup (JSON)</button>
-          <label class="btn sm">⬆ Restaurar backup<input type="file" accept=".json,application/json" class="hidden" onchange="importJson(this)" /></label>
+          <button class="btn sm" onclick="exportCsv()"><i data-ic="down"></i>Planilha (CSV)</button>
+          <button class="btn sm" onclick="exportJson()"><i data-ic="down"></i>Backup (JSON)</button>
+          <label class="btn sm"><i data-ic="up"></i>Restaurar backup<input type="file" accept=".json,application/json" class="hidden" onchange="importJson(this)" /></label>
         </div>
         <p class="hint">O backup inclui as fotos. Restaurar junta com o que já existe (mesma folha é substituída).</p>
       </fieldset>
@@ -367,7 +390,7 @@ const ASSETS = ['Filtros Cerâmicos 01 a 14 (Padrão)', ...Array.from({ length: 
 // Campos técnicos por tipo: [chave, rótulo, exemplo]
 const TYPES = {
   motor: {
-    label: 'Motor / Redutor', icon: '⚙️',
+    label: 'Motor / Redutor', code: 'MOT',
     groups: [
       ['Motor elétrico', [
         ['m_pot', 'Potência (kW / cv)', '7,5 kW / 10 cv'], ['m_tensao', 'Tensão (V) e ligação', '380 V Δ / 660 V Y'],
@@ -389,7 +412,7 @@ const TYPES = {
     ]
   },
   sensor: {
-    label: 'Sensor / Transmissor', icon: '📡',
+    label: 'Sensor / Transmissor', code: 'INS',
     groups: [['Sensor / transmissor', [
       ['s_grandeza', 'Grandeza medida', 'Vácuo / nível / pressão / vazão / temperatura / posição'],
       ['s_principio', 'Princípio', 'Indutivo, capacitivo, piezorresistivo, radar, PT100…'],
@@ -402,7 +425,7 @@ const TYPES = {
     ]]]
   },
   drive: {
-    label: 'Inversor / Soft-starter', icon: '🎛️',
+    label: 'Inversor / Soft-starter', code: 'ACN',
     groups: [['Acionamento', [
       ['d_tipo', 'Tipo', 'Inversor de frequência / soft-starter'], ['d_pot', 'Potência (kW / cv)', '7,5 kW'],
       ['d_entrada', 'Tensão de entrada', '380-480 Vca trifásico'], ['d_corrente', 'Corrente nominal de saída (A)', '16 A'],
@@ -419,7 +442,7 @@ const TYPES = {
     ]]]
   },
   valve: {
-    label: 'Válvula / Atuador', icon: '🔧',
+    label: 'Válvula / Atuador', code: 'VLV',
     groups: [['Válvula', [
       ['v_tipo', 'Tipo de válvula', 'Esfera / borboleta / diafragma / solenoide 5/2'], ['v_dn', 'Diâmetro (DN / pol.)', 'DN50 / 2"'],
       ['v_conexao', 'Conexão', 'Flange ANSI 150 / rosca NPT / wafer'], ['v_pressao', 'Pressão de trabalho', '6 bar'],
@@ -434,7 +457,7 @@ const TYPES = {
     ]]]
   },
   other: {
-    label: 'Outro', icon: '📦',
+    label: 'Outro', code: 'OUT',
     groups: [['Dados gerais', [
       ['o_tensao', 'Tensão / alimentação', ''], ['o_potencia', 'Potência / corrente', ''],
       ['o_faixa', 'Faixa / capacidade', ''], ['o_conexao', 'Conexões', ''],
@@ -453,6 +476,23 @@ let typeFilter = 'ALL';
 let viewId = null;
 let draft = null;        // folha em edição
 let db = null, cloud = false, unsubs = [];
+
+const ICONS = {
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5',
+  plus: 'M12 5v14 M5 12h14', back: 'M15 18l-6-6 6-6', x: 'M18 6L6 18 M6 6l12 12', check: 'M20 6L9 17l-5-5',
+  ext: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
+  db: 'M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3z M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  link: 'M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5 M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5',
+  print: 'M6 9V2h12v7 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v8H6z',
+  copy: 'M9 9h11v11H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1',
+  edit: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+  camera: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  down: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3',
+  up: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12',
+  refresh: 'M23 4v6h-6 M20.49 15a9 9 0 1 1-2.12-9.36L23 10',
+  alert: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z M12 9v4 M12 17h.01'
+};
+function ic(n) { return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`; }
 
 // =========================================================================
 // UTILITÁRIOS
@@ -597,7 +637,7 @@ async function connectCloud(cfg) {
 }
 function openSettings() {
   const st = $('sync-badge').dataset.state || 'local', extra = $('sync-badge').dataset.extra;
-  $('settings-status').innerHTML = `Projeto <b class="mono" style="color:var(--amber2)">${esc(FIREBASE_CONFIG.projectId)}</b> — status: <b>${esc($('sync-text').textContent)}</b>`
+  $('settings-status').innerHTML = `Projeto <b class="mono" style="color:var(--acc2)">${esc(FIREBASE_CONFIG.projectId)}</b> — status: <b>${esc($('sync-text').textContent)}</b>`
     + (extra ? `<br><span style="color:var(--err);font-size:13px">${esc(extra)}</span>` : '')
     + `<br><span style="font-size:13px">${items.length} folhas · ${mapaItems.length} componentes do MapaAM disponíveis para vínculo.</span>`
     + (st === 'online' ? '<br><span style="font-size:13px">O que você salvar aparece para a equipe na hora.</span>' : '');
@@ -611,8 +651,8 @@ function renderAll() { renderChips(); renderList(); }
 function renderChips() {
   const counts = { ALL: items.length };
   items.forEach(it => counts[it.type] = (counts[it.type] || 0) + 1);
-  const chips = [['ALL', 'Todos']].concat(Object.entries(TYPES).map(([k, t]) => [k, t.icon + ' ' + t.label]));
-  $('type-chips').innerHTML = chips.map(([k, l]) => `<button class="chip ${typeFilter === k ? 'on' : ''}" onclick="typeFilter='${k}';renderAll()">${esc(l)} <span style="opacity:.7">${counts[k] || 0}</span></button>`).join('');
+  const chips = [['ALL', 'Todos']].concat(Object.entries(TYPES).map(([k, t]) => [k, t.label]));
+  $('type-chips').innerHTML = chips.map(([k, l]) => `<button class="chip ${typeFilter === k ? 'on' : ''}" onclick="typeFilter='${k}';renderAll()">${esc(l)}<span class="n">${counts[k] || 0}</span></button>`).join('');
 }
 function searchText(it) {
   const m = mapaOf(it);
@@ -627,7 +667,7 @@ function renderList() {
   else list.sort((a, b) => cmp(a.tag || 'zzz', b.tag || 'zzz'));
   $('count').textContent = `${list.length} de ${items.length} folhas`;
   if (!items.length) {
-    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1"><div style="font-size:34px">📋</div><b>Nenhuma folha de dados ainda.</b><br>Cadastre o primeiro motor, sensor ou válvula em <b>＋ Nova folha</b>.<br><span style="font-size:13px">Dica: vincule ao componente do MapaAM para puxar o código AM e o modelo.</span></div>`;
+    $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">${ic('file')}<br><b>Nenhuma folha de dados ainda.</b><br>Cadastre o primeiro motor, sensor ou válvula em <b>＋ Nova folha</b>.<br><span style="font-size:13px">Dica: vincule ao componente do MapaAM para puxar o código AM e o modelo.</span></div>`;
     return;
   }
   if (!list.length) { $('list').innerHTML = `<div class="empty" style="grid-column:1/-1">Nada encontrado com esses filtros.</div>`; return; }
@@ -636,17 +676,16 @@ function renderList() {
     const nspec = Object.keys(it.specs).length;
     const hasProc = it.procedure || it.safety;
     return `<button class="card" onclick="openView('${esc(it.id)}')">
-      <div class="thumb">${ph ? `<img src="${ph.data}" alt="" loading="lazy">` : t.icon}</div>
-      <div style="min-width:0;flex:1">
-        <div class="tag">${esc(it.tag || 'SEM TAG')}</div>
-        <div class="ti">${esc(it.title || '(sem descrição)')}</div>
-        <div class="sub">${esc([it.maker, it.model].filter(Boolean).join(' · ') || 'Fabricante/modelo não informado')}</div>
-        <div class="sub">${esc(it.asset || '')}</div>
+      <div class="thumb t-${it.type}">${ph ? `<img src="${ph.data}" alt="" loading="lazy">` : t.code}</div>
+      <div class="main">
+        <div><div class="tag">${esc(it.tag || 'SEM TAG')}</div><div class="ti">${esc(it.title || '(sem descrição)')}</div></div>
+        <div><div class="lbl">Fabricante / modelo</div><div class="sub">${esc([it.maker, it.model].filter(Boolean).join(' · ') || 'Não informado')}</div></div>
+        <div><div class="lbl">Equipamento</div><div class="sub">${esc(it.asset || '—')}${it.zone ? ' · ' + esc(it.zone) : ''}</div></div>
         <div class="badges">
-          ${am ? `<span class="bd mono">AM ${esc(am)}</span>` : '<span class="bd warn">sem código AM</span>'}
-          ${it.mapaId ? `<span class="bd link">${mapaOf(it) || !mapaItems.length ? '✓ MapaAM' : '⚠ vínculo perdido'}</span>` : ''}
-          <span class="bd">${nspec} parâmetros</span>
-          ${hasProc ? '<span class="bd link">procedimento</span>' : '<span class="bd warn">sem procedimento</span>'}
+          ${am ? `<span class="bd mono">AM ${esc(am)}</span>` : '<span class="bd warn">Sem código AM</span>'}
+          ${it.mapaId ? `<span class="bd link">${mapaOf(it) || !mapaItems.length ? ic('check') + 'MapaAM' : ic('alert') + 'Vínculo perdido'}</span>` : ''}
+          <span class="bd">${nspec} ${nspec === 1 ? 'parâmetro' : 'parâmetros'}</span>
+          ${hasProc ? '<span class="bd link">Procedimento</span>' : '<span class="bd warn">Sem procedimento</span>'}
         </div>
       </div>
     </button>`;
@@ -688,8 +727,8 @@ function renderView() {
     const label = k => { for (const tt of Object.values(TYPES)) for (const [, f] of tt.groups) for (const [kk, l] of f) if (kk === k) return l; return k; };
     h += `<h3>Outros dados</h3>` + rowsHtml(extra.map(([k, v]) => [label(k), v]));
   }
-  const block = (title, v, warn) => v ? `<h3>${title}</h3><div class="txt ${warn ? 'warnbox' : ''}">${esc(v)}</div>` : '';
-  h += block('⚠ Segurança e bloqueio', it.safety, true);
+  const block = (title, v, warn) => v ? `<h3 class="${warn ? 'warn' : ''}">${warn ? ic('alert') : ''}${esc(title)}</h3><div class="txt ${warn ? 'warnbox' : ''}">${esc(v)}</div>` : '';
+  h += block('Segurança e bloqueio (LOTO)', it.safety, true);
   h += block('Ligação elétrica', it.wiring) + block('Montagem mecânica', it.mount) + block('Configuração / parametrização', it.config);
   h += block('Passo a passo da troca', it.procedure);
   if (it.spares || it.tools) h += `<h3>Materiais e ferramentas</h3>` + rowsHtml([['Peças e materiais', it.spares], ['Ferramentas', it.tools]]);
@@ -730,7 +769,7 @@ function openEditor(id, preset) {
   draft._isNew = isNew;
   $('edit-title').textContent = isNew ? 'Nova folha de dados' : 'Editar ' + (draft.tag || 'folha');
   $('btn-del').classList.toggle('hidden', isNew);
-  $('e-type').innerHTML = Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${t.icon} ${esc(t.label)}</option>`).join('');
+  $('e-type').innerHTML = Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
   const assets = ASSETS.includes(draft.asset) || !draft.asset ? ASSETS : [draft.asset, ...ASSETS];
   const zones = ZONES.includes(draft.zone) || !draft.zone ? ZONES : [draft.zone, ...ZONES];
   fillSelect($('e-asset'), assets, '— selecione —'); fillSelect($('e-zone'), zones, '— selecione —');
@@ -761,9 +800,10 @@ function renderLinked() {
   const box = $('linked-box');
   if (draft.mapaId) {
     box.classList.remove('hidden');
+    box.classList.toggle('bad', !m);
     box.innerHTML = m
-      ? `<div><b>✓ Vinculado:</b> ${esc(m.name || '')}<br><span class="mono" style="color:var(--amber2)">AM ${esc(m.amCode || '—')}</span> · <span style="color:var(--tx2)">${esc(m.model || '')}</span></div><button class="btn sm" onclick="unlink()">Desvincular</button>`
-      : `<div><b>⚠ Componente do MapaAM não encontrado</b> (pode ter sido excluído ou ainda não carregou).</div><button class="btn sm" onclick="unlink()">Desvincular</button>`;
+      ? `<div><b>${ic('check')}Vinculado ao MapaAM:</b> ${esc(m.name || '')}<br><span class="mono" style="color:var(--acc2);font-weight:700">AM ${esc(m.amCode || '—')}</span> · <span style="color:var(--tx2)">${esc(m.model || '')}</span></div><button class="btn sm" onclick="unlink()">Desvincular</button>`
+      : `<div><b>${ic('alert')}Componente do MapaAM não encontrado</b> (pode ter sido excluído ou ainda não carregou).</div><button class="btn sm" onclick="unlink()">Desvincular</button>`;
     $('picker-wrap').classList.add('hidden');
   } else {
     box.classList.add('hidden'); $('picker-wrap').classList.remove('hidden');
@@ -810,7 +850,7 @@ document.addEventListener('click', e => { if (!e.target.closest('.picker')) $('p
 // ---- fotos ----
 function renderPhotos() {
   const labels = ['Placa', 'Instalação', 'Ligação / bornes', 'Vista geral', 'Detalhe'];
-  $('photos').innerHTML = draft.photos.map((p, i) => `<div class="ph"><img src="${p.data}" alt=""><button class="x" onclick="draft.photos.splice(${i},1);renderPhotos()" aria-label="remover">×</button>
+  $('photos').innerHTML = draft.photos.map((p, i) => `<div class="ph"><img src="${p.data}" alt=""><button class="x" onclick="draft.photos.splice(${i},1);renderPhotos()" aria-label="remover">${ic('x')}</button>
     <select onchange="draft.photos[${i}].label=this.value">${(labels.includes(p.label) ? labels : [p.label, ...labels]).map(l => `<option ${l === p.label ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`).join('');
 }
 function shrink(file) {
@@ -840,7 +880,7 @@ function renderHist() {
     <input type="date" value="${esc(h.date)}" onchange="draft.history[${i}].date=this.value">
     <input placeholder="quem trocou" value="${esc(h.who)}" oninput="draft.history[${i}].who=this.value">
     <input placeholder="o que foi feito (ex.: trocado por novo, nº série 12345)" value="${esc(h.what)}" oninput="draft.history[${i}].what=this.value">
-    <button class="x" onclick="draft.history.splice(${i},1);renderHist()" aria-label="remover">×</button></div>`).join('')
+    <button class="x" onclick="draft.history.splice(${i},1);renderHist()" aria-label="remover">${ic('x')}</button></div>`).join('')
     : '<p class="hint">Nenhuma troca registrada.</p>';
 }
 function addHist() { draft.history.unshift({ date: today(), who: '', what: '' }); renderHist(); }
@@ -926,6 +966,7 @@ function exportCsv() {
 // INÍCIO
 // =========================================================================
 function init() {
+  document.querySelectorAll('i[data-ic]').forEach(el => el.outerHTML = ic(el.dataset.ic));
   fillSelect($('f-asset'), ASSETS, 'Todos os equipamentos');
   loadLocal(); renderAll(); setSync('local');
   const openFromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (id && items.some(x => x.id === id)) openView(id); };
