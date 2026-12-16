@@ -306,7 +306,10 @@
         <legend>Fotos</legend>
         <p class="hint">Placa, instalação, ligação. As fotos são reduzidas para caber na nuvem (máx. 4).</p>
         <div class="photos" id="photos"></div>
-        <label class="btn sm" style="margin-bottom:12px"><i data-ic="camera"></i>Adicionar foto<input type="file" accept="image/*" multiple class="hidden" onchange="addPhotos(this)" /></label>
+        <div class="actions" style="margin-bottom:12px">
+          <label class="btn pri sm"><i data-ic="camera"></i>Tirar foto<input type="file" accept="image/*" capture="environment" class="hidden" onchange="addPhotos(this)" /></label>
+          <label class="btn sm"><i data-ic="image"></i>Galeria<input type="file" accept="image/*" multiple class="hidden" onchange="addPhotos(this)" /></label>
+        </div>
       </fieldset>
 
       <fieldset>
@@ -480,6 +483,7 @@ let db = null, cloud = false, unsubs = [];
 const ICONS = {
   file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5',
   home: 'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',
+  image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',
   plus: 'M12 5v14 M5 12h14', back: 'M15 18l-6-6 6-6', x: 'M18 6L6 18 M6 6l12 12', check: 'M20 6L9 17l-5-5',
   ext: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
   db: 'M12 8c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3z M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
