@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Anglo American | Preventiva Digital de Filtros</title>
-<meta name="claude:search" content="Checklist colaborativo de manutenção preventiva dos filtros 2211-FL-01 a 14, com 18 itens, fotos comprimidas, regras de Megger e calibração, alerta de passagem nas válvulas e relatório para PDF, WhatsApp e e-mail. Funciona em celular.">
+<meta name="claude:search" content="Checklist colaborativo de manutenção preventiva dos filtros 2211-FL-01 a 14, com 19 itens, fotos comprimidas, regras de Megger e calibração, alerta de passagem nas válvulas e relatório para PDF, WhatsApp e e-mail. Funciona em celular.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--bg:#f4f6f9;--cd:#fff;--tx:#1e293b;--mu:#64748b;--bd:#cbd5e1;--sf:#f1f5f9;--nv:#00205b;--rd:#e31837;--gn:#059669;--am:#d97706;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -81,6 +81,15 @@ const S=[
   c('fixacao','Fixação da válvula',[['Boa','✓ Boa','g'],['Ruim / Reapertar','⚠ Ruim','r']]),
   c('vazamento','Vazamento (vinis e conexões pneumáticas)',[['Sem vazamento','✓ Sem vazamento','g'],['Vinil','⚠ Vinil','r'],['Conexão','⚠ Conexão pneumática','r'],['Atuador','⚠ Atuador','r']]),
   c('indicacaoPosicao','Indicação de posição',OK2)
+]}},
+{id:'sec_kpv_proporcionais',t:'Válvulas Proporcionais KPV125, KPV225 e KPV325 (4–20 mA)',s:'Teste de curso de 0 a 100% (4 a 20 mA), vazamento (atuador, conexão ou vinil) e fixação. Foto não obrigatória.',items:{ids:['KPV125','KPV225','KPV325'],pre:'',f:[
+  c('curso0','0% (4 mA)',OK2),
+  c('curso25','25% (8 mA)',OK2,0),
+  c('curso50','50% (12 mA)',OK2),
+  c('curso75','75% (16 mA)',OK2,0),
+  c('curso100','100% (20 mA)',OK2),
+  c('vazamento','Vazamento identificado',[['Sem vazamento','✓ Sem vazamento','g'],['Atuador','⚠ Atuador','r'],['Conexão','⚠ Conexão','r'],['Vinil','⚠ Vinil','r']]),
+  c('fixacao','Fixação da válvula',[['Boa','✓ Boa','g'],['Ruim / Reapertar','⚠ Ruim','r']])
 ]}},
 {id:'sec_paineis',t:'Painéis Elétricos / Instrumentação',s:'Avaliação interna e externa, conferência das conexões elétricas, TSH/termistor com set point em 35 °C e inversores de frequência (X11.1) e testes de botões e handhelds (X1).',items:{ids:['X11.1','X11.2','X1','X22'],pre:'Painel',f:[c('interna','Condição interna',OK2),c('externa','Condição externa',OK2),c('conexoes','Conferir conexões elétricas',OK2),c('tsh','TSH (termistor) — set point em 35 °C',[['OK','✓ Em 35 °C','g'],['Fora','⚠ Fora de 35 °C','r']],1,undefined,['X11.1']),x('tshSetpoint','TSH (termistor) — valor do set point (°C)','Deve estar em 35',1,undefined,['X11.1']),c('invM009','Inversor de frequência M009',OK2,1,undefined,['X11.1']),c('invM010','Inversor de frequência M010',OK2,1,undefined,['X11.1']),c('invM129','Inversor de frequência M129',OK2,1,undefined,['X11.1']),c('invM101','Inversor de frequência M101',OK2,1,undefined,['X11.1']),c('botoes','Teste de funcionamento dos botões',AP,1,undefined,['X1']),c('handheld','Teste dos handhelds',AP,1,undefined,['X1'])]}},
 {id:'sec_selagem',t:'Sistema de Selagem',s:'Condição da montagem e funcionamento da selagem.',f:[c('montagem','Montagem',OK2),c('funcionamento','Funcionamento',OK2)]},
@@ -270,7 +279,7 @@ function ensureTech(then){
 function share(r,kind){
  const e=evalR(r),al=alertsOf(r),T=(s,i,k)=>g(r,s,i,k)||'-',url=location.href.split('#')[0];
  const L=[`ANGLO AMERICAN — PREVENTIVA DE FILTRO`,`Filtro: ${r.filterName}`,`Preventiva: ${r.periodicity} dias`,`Data: ${brDate(r.date)}`,`Status: ${r.status==='completed'?'CONCLUÍDO (100%)':`EM ANDAMENTO (${e.percent}%)`}`,`Equipe: ${(r.technicians||[]).join(', ')||'-'}`,`Bloqueio: ${r.bloqueioPor||'-'}`,'',
- `FT129: Qmax=${T('sec_ft129',0,'qmax')} | Malha=${T('sec_ft129',0,'malhaStatus')}`,`FT130: Qmax=${T('sec_ft130',0,'qmax')} | Malha=${T('sec_ft130',0,'malhaStatus')}`,`Climatizador: ${T('sec_climatizador',0,'acao')} (SP ${T('sec_climatizador',0,'setpoint')} °C)`,`Segurança: ${T('sec_seguranca',0,'emergencia')} / ${T('sec_seguranca',0,'porta1')} / ${T('sec_seguranca',0,'porta2')}`,''];
+ `Válvulas on/off (12 KPV): ${(()=>{const S4=S.find(q=>q.id==='sec_teste_valvulas'),bad=S4.items.ids.filter(i=>S4.items.f.some(f=>{const v=g(r,S4.id,i,f.k);const o=f.o.find(q=>q[0]===v);return o&&o[2]==='r'}));return bad.length?'com falha em '+bad.join(', '):'sem falhas registradas'})()}`,`KPV125 / 225 / 325 (0-100%): 0%=[${T('sec_kpv_proporcionais','KPV125','curso0')}/${T('sec_kpv_proporcionais','KPV225','curso0')}/${T('sec_kpv_proporcionais','KPV325','curso0')}] | 100%=[${T('sec_kpv_proporcionais','KPV125','curso100')}/${T('sec_kpv_proporcionais','KPV225','curso100')}/${T('sec_kpv_proporcionais','KPV325','curso100')}]`,`TSH X11.1 (termistor): ${T('sec_paineis','X11.1','tshSetpoint')} °C — ${T('sec_paineis','X11.1','tsh')}`,`FT129: Qmax=${T('sec_ft129',0,'qmax')} | Malha=${T('sec_ft129',0,'malhaStatus')}`,`FT130: Qmax=${T('sec_ft130',0,'qmax')} | Malha=${T('sec_ft130',0,'malhaStatus')}`,`Climatizador: ${T('sec_climatizador',0,'acao')} (SP ${T('sec_climatizador',0,'setpoint')} °C)`,`Segurança: ${T('sec_seguranca',0,'emergencia')} / ${T('sec_seguranca',0,'porta1')} / ${T('sec_seguranca',0,'porta2')}`,''];
  if(al.length)L.push('⚠ ALERTA PARA A MECÂNICA:',...al.map(a=>'- '+a),'');
  L.push(`Obs. gerais: ${T('sec_obs_gerais',0,'texto')}`,'',kind==='wa'?`Relatório: ${url}`:'Para o PDF com as fotos, use "Baixar / Salvar PDF" no sistema.');
  if(kind==='wa')open('https://api.whatsapp.com/send?text='+encodeURIComponent(L.join('\n')),'_blank','noopener,noreferrer');
