@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MapaAM - Mapeamento de Ativos e Códigos SAP</title>
-  <meta name="claude:search" content="Ferramenta de campo para mapear componentes de filtros cerâmicos e guardar seus códigos AM do SAP. O usuário toca num mapa esquemático do equipamento, filtra por disciplina e status da placa, cadastra peças com foto e exporta a lista para o PCM. Interface escura industrial, com cartões e sincronização opcional pelo Firebase.">
+  <meta name="theme-color" content="#1c2632">
+  <meta name="claude:search" content="Ferramenta de campo para mapear componentes de filtros cerâmicos e guardar seus códigos AM do SAP. O usuário toca num mapa esquemático do equipamento, filtra por disciplina e status da placa, cadastra peças com foto e exporta a lista para o PCM. Interface clara e sóbria, com cabeçalho escuro, cartões e sincronização opcional pelo Firebase.">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,23 +13,53 @@
   <script>
     tailwind.config = {
       darkMode: 'class',
-      theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] } } }
+      theme: { extend: {
+        fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+        colors: {
+          // tema claro corporativo: a escala "slate" foi invertida (950 = fundo, 100 = texto)
+          slate: { 50:'#0f1722',100:'#17202c',200:'#263140',300:'#3a4657',400:'#566275',500:'#76829a',600:'#a3adbb',700:'#d3d9e2',800:'#f3f5f8',900:'#ffffff',950:'#f6f8fb' },
+          amber: { 50:'#eef4fd',100:'#dce8fa',200:'#b9d0f3',300:'#184c99',400:'#1f5fbf',500:'#1f5fbf',600:'#184c99',700:'#143f80' },
+          sky: { 300:'#145f8c',400:'#1a6fa3',500:'#1a6fa3' },
+          emerald: { 300:'#17633f',400:'#1d7a4f',500:'#1f8a57',600:'#19724a' },
+          rose: { 300:'#8f1a2a',400:'#b42335',500:'#c42b3f',600:'#b42335' },
+          purple: { 300:'#5b3a94',400:'#6d48a8',500:'#6d48a8' },
+          orange: { 300:'#7d4900',400:'#9a5b00',500:'#c27c1e',600:'#9a5b00' }
+        }
+      } }
     }
   </script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    ::-webkit-scrollbar-track { background: #eef1f5; }
+    ::-webkit-scrollbar-thumb { background: #c3ccd9; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a3adbb; }
     .hotspot-pulse { animation: pulse-ring 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite; transform-origin: center; transform-box: fill-box; }
     @keyframes pulse-ring { 0% { transform: scale(0.95); opacity: 0.85; } 70%,100% { transform: scale(1.45); opacity: 0; } }
     .grid-blueprint {
-      background-image: linear-gradient(to right, rgba(56,189,248,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.06) 1px, transparent 1px);
+      background-image: linear-gradient(to right, rgba(31,95,191,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(31,95,191,0.07) 1px, transparent 1px);
       background-size: 24px 24px;
     }
     .animate-fadeIn { animation: fadeIn .18s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     input, select, textarea { font-size: 16px !important; } /* evita zoom automático no iPhone */
+    body { background: #eef1f5 !important; }
+    select option { color: #17202c; }
+    /* Cabeçalho escuro, igual à Folha de Dados */
+    header.sticky { background: #1c2632 !important; border-bottom: 3px solid #1f5fbf !important; backdrop-filter: none; }
+    header.sticky h1 { color: #ffffff !important; }
+    header.sticky h1 span { color: #8db6f2 !important; }
+    header.sticky p { color: #9aa7b8 !important; }
+    header.sticky button.bg-slate-800, header.sticky button.bg-slate-800 * { background-color: #263241; border-color: #3a4758 !important; color: #e9eef5 !important; }
+    header.sticky button.bg-slate-800 *:not(svg) { background-color: transparent; }
+    header.sticky button.bg-slate-800:hover { border-color: #5b6a7e !important; }
+    header.sticky #sync-dot { background-color: #8391a3; }
+    header.sticky #sync-dot.bg-emerald-400 { background-color: #34c27e !important; }
+    header.sticky #sync-dot.bg-amber-400 { background-color: #e0a030 !important; }
+    header.sticky #sync-dot.bg-rose-500 { background-color: #e5485d !important; }
+    header.sticky #sync-dot.bg-sky-400 { background-color: #5aa9f0 !important; }
+    #backup-dropdown { box-shadow: 0 12px 28px rgba(20,30,45,.18); }
+    .bg-slate-900 { box-shadow: 0 1px 2px rgba(20,30,45,.05); }
+    input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(31,95,191,.15); }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
@@ -40,12 +71,12 @@
   <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 shrink-0">
+        <div class="w-11 h-11 rounded-md bg-amber-500 flex items-center justify-center text-slate-950 shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Mapa<span class="text-amber-400">AM</span></h1>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-100">Mapa<span class="text-amber-400">AM</span></h1>
             <button id="sync-badge" onclick="openSettings()" title="Sincronização" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700 cursor-pointer">
               <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span><span id="sync-text">Local</span>
             </button>
@@ -55,34 +86,34 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <button onclick="openExportModal()" title="Gerar planilha para enviar ao PCM" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition cursor-pointer">
+        <button onclick="openExportModal()" title="Gerar planilha para enviar ao PCM" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span>Planilha PCM</span>
         </button>
 
         <div id="backup-wrap" class="relative inline-block">
-          <button onclick="toggleBackupMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          <button onclick="toggleBackupMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
             <span class="hidden sm:inline">Dados</span>
           </button>
-          <div id="backup-dropdown" class="hidden absolute right-0 mt-2 w-60 rounded-xl bg-slate-800 border border-slate-700 shadow-2xl py-1.5 z-40">
-            <button onclick="exportJSON(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">💾 Salvar backup completo (.json)</button>
+          <div id="backup-dropdown" class="hidden absolute right-0 mt-2 w-60 rounded-md bg-slate-800 border border-slate-700 shadow-2xl py-1.5 z-40">
+            <button onclick="exportJSON(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">Salvar backup completo (.json)</button>
             <label class="block w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700 cursor-pointer">
-              📂 Restaurar backup (.json)
+              Restaurar backup (.json)
               <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
             </label>
             <label class="block w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700 cursor-pointer">
-              📥 Importar planilha (Excel / CSV)
+              Importar planilha (Excel / CSV)
               <input type="file" id="import-sheet-input" accept=".xlsx,.xls,.csv,.txt,.ods" class="hidden" onchange="importSheetFile(event)" />
             </label>
-            <button onclick="openBatchModal(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">🧹 Desfazer uma importação</button>
-            <button onclick="openSettings(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">☁️ Sincronização Firebase</button>
+            <button onclick="openBatchModal(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">Desfazer uma importação</button>
+            <button onclick="openSettings(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700">Sincronização Firebase</button>
             <div class="border-t border-slate-700 my-1"></div>
             <button onclick="resetDemoData(); toggleBackupMenu();" class="w-full text-left px-4 py-2 text-xs text-slate-400 hover:text-amber-400 hover:bg-slate-700/60">Restaurar exemplos iniciais</button>
           </div>
         </div>
 
-        <button onclick="openItemModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition active:scale-95 cursor-pointer">
+        <button onclick="openItemModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" stroke-width="2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <span>Novo Item</span>
         </button>
@@ -94,37 +125,37 @@
 
     <!-- KPIs -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-400">Total Mapeado</p>
-          <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0</p>
+          <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-100 mt-1">0</p>
           <p class="text-[11px] text-slate-500 mt-0.5">componentes salvos</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
+        <div class="w-10 h-10 rounded-md bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         </div>
       </div>
-      <button onclick="toggleAMFilter()" id="kpi-am-card" class="text-left bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
+      <button onclick="toggleAMFilter()" id="kpi-am-card" class="text-left bg-slate-900 border border-slate-800 rounded-lg p-4 flex items-center justify-between cursor-pointer hover:border-slate-600 transition">
         <div>
           <p class="text-xs font-medium text-slate-400">Códigos AM Confirmados</p>
-          <p class="mt-1"><span id="kpi-am" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0</span> <span id="kpi-pend" class="text-xs font-semibold text-amber-400"></span></p>
+          <p class="mt-1"><span id="kpi-am" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0</span> <span id="kpi-pend" class="text-xs font-semibold text-orange-400"></span></p>
           <p id="kpi-am-hint" class="text-[11px] text-slate-500 mt-0.5">toque p/ ver pendentes</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+        <div class="w-10 h-10 rounded-md bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
       </button>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-400">Placas Apagadas/Sem Placa</p>
-          <p id="kpi-apagadas" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">0</p>
+          <p id="kpi-apagadas" class="text-2xl sm:text-3xl font-extrabold text-orange-400 mt-1">0</p>
           <p class="text-[11px] text-slate-500 mt-0.5">resgatadas em campo</p>
         </div>
-        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+        <div class="w-10 h-10 rounded-md bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400 shrink-0">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 flex flex-col justify-between">
         <div class="flex items-center justify-between">
           <p class="text-xs font-medium text-slate-400">Por Disciplina</p>
         </div>
@@ -134,49 +165,49 @@
 
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <!-- Mapa -->
-      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+      <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-lg overflow-hidden shadow-sm">
         <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/80">
           <div>
-            <h2 class="text-sm font-bold text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Mapa Interativo do Conjunto</h2>
+            <h2 class="text-sm font-bold text-slate-100 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Mapa Interativo do Conjunto</h2>
             <p class="text-xs text-slate-400">Toque em um ponto para filtrar as peças daquela área</p>
           </div>
           <button id="btn-clear-zone" onclick="selectZone('ALL')" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition cursor-pointer">Ver Tudo</button>
         </div>
         <div class="relative p-4 grid-blueprint bg-slate-950/90 select-none">
-          <svg viewBox="0 0 460 330" class="w-full h-auto rounded-xl border border-slate-800/80 bg-slate-900/40">
+          <svg viewBox="0 0 460 330" class="w-full h-auto rounded-md border border-slate-800/80 bg-slate-900/40">
             <defs>
-              <linearGradient id="tankGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
-              <linearGradient id="drumGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+              <linearGradient id="tankGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e6ebf2"/><stop offset="100%" stop-color="#d3dae4"/></linearGradient>
+              <linearGradient id="drumGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b3bdca"/><stop offset="50%" stop-color="#e6ebf2"/><stop offset="100%" stop-color="#d3dae4"/></linearGradient>
             </defs>
-            <path d="M 85 190 L 85 265 L 185 265" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
-            <path d="M 335 160 L 395 160 L 395 255" fill="none" stroke="#0284c7" stroke-width="4" stroke-dasharray="6 4" opacity="0.6"/>
-            <path d="M 225 75 L 225 40 L 365 40 L 365 80" fill="none" stroke="#f59e0b" stroke-width="3" opacity="0.5"/>
-            <rect x="115" y="215" width="210" height="22" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
-            <line x1="130" y1="237" x2="130" y2="275" stroke="#475569" stroke-width="6"/>
-            <line x1="310" y1="237" x2="310" y2="275" stroke="#475569" stroke-width="6"/>
-            <path d="M 125 145 Q 220 225 315 145 L 315 215 L 125 215 Z" fill="url(#tankGrad)" stroke="#64748b" stroke-width="1.5"/>
-            <ellipse cx="165" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
-            <ellipse cx="195" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
-            <ellipse cx="225" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
-            <ellipse cx="255" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
-            <ellipse cx="285" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#94a3b8" stroke-width="1.5"/>
-            <rect x="105" y="139" width="235" height="12" rx="3" fill="#475569" stroke="#94a3b8" stroke-width="1"/>
-            <rect x="52" y="112" width="55" height="66" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-            <text x="79" y="103" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">CABEÇOTE</text>
-            <rect x="335" y="65" width="75" height="58" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-            <line x1="347" y1="80" x2="398" y2="80" stroke="#38bdf8" stroke-width="2"/>
-            <line x1="347" y1="92" x2="385" y2="92" stroke="#64748b" stroke-width="2"/>
-            <text x="372" y="57" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">PAINEL / BORNES</text>
-            <rect x="340" y="235" width="88" height="54" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-            <circle cx="384" cy="262" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
-            <text x="384" y="226" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">VÁCUO / FILTRADO</text>
-            <rect x="42" y="242" width="95" height="46" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-            <rect x="54" y="252" width="12" height="24" rx="2" fill="#f59e0b" opacity="0.8"/>
-            <rect x="74" y="252" width="12" height="24" rx="2" fill="#f59e0b" opacity="0.8"/>
-            <rect x="94" y="252" width="12" height="24" rx="2" fill="#f59e0b" opacity="0.8"/>
-            <text x="89" y="303" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600">MANIFOLD PNEUM.</text>
-            <rect x="165" y="24" width="115" height="34" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
-            <text x="222" y="44" text-anchor="middle" fill="#cbd5e1" font-size="9" font-weight="600">DOSAGEM / TUBULAÇÃO</text>
+            <path d="M 85 190 L 85 265 L 185 265" fill="none" stroke="#b3bdca" stroke-width="6" stroke-linecap="round"/>
+            <path d="M 335 160 L 395 160 L 395 255" fill="none" stroke="#2a7fb8" stroke-width="4" stroke-dasharray="6 4" opacity="0.6"/>
+            <path d="M 225 75 L 225 40 L 365 40 L 365 80" fill="none" stroke="#c27c1e" stroke-width="3" opacity="0.5"/>
+            <rect x="115" y="215" width="210" height="22" rx="4" fill="#e6ebf2" stroke="#98a4b4" stroke-width="1.5"/>
+            <line x1="130" y1="237" x2="130" y2="275" stroke="#98a4b4" stroke-width="6"/>
+            <line x1="310" y1="237" x2="310" y2="275" stroke="#98a4b4" stroke-width="6"/>
+            <path d="M 125 145 Q 220 225 315 145 L 315 215 L 125 215 Z" fill="url(#tankGrad)" stroke="#7d8a9b" stroke-width="1.5"/>
+            <ellipse cx="165" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#4d5a6c" stroke-width="1.5"/>
+            <ellipse cx="195" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#4d5a6c" stroke-width="1.5"/>
+            <ellipse cx="225" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#4d5a6c" stroke-width="1.5"/>
+            <ellipse cx="255" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#4d5a6c" stroke-width="1.5"/>
+            <ellipse cx="285" cy="145" rx="14" ry="52" fill="url(#drumGrad)" stroke="#4d5a6c" stroke-width="1.5"/>
+            <rect x="105" y="139" width="235" height="12" rx="3" fill="#98a4b4" stroke="#4d5a6c" stroke-width="1"/>
+            <rect x="52" y="112" width="55" height="66" rx="8" fill="#e6ebf2" stroke="#7d8a9b" stroke-width="1.5"/>
+            <text x="79" y="103" text-anchor="middle" fill="#4d5a6c" font-size="9" font-weight="600">CABEÇOTE</text>
+            <rect x="335" y="65" width="75" height="58" rx="6" fill="#e6ebf2" stroke="#7d8a9b" stroke-width="1.5"/>
+            <line x1="347" y1="80" x2="398" y2="80" stroke="#2a7fb8" stroke-width="2"/>
+            <line x1="347" y1="92" x2="385" y2="92" stroke="#7d8a9b" stroke-width="2"/>
+            <text x="372" y="57" text-anchor="middle" fill="#4d5a6c" font-size="9" font-weight="600">PAINEL / BORNES</text>
+            <rect x="340" y="235" width="88" height="54" rx="8" fill="#e6ebf2" stroke="#7d8a9b" stroke-width="1.5"/>
+            <circle cx="384" cy="262" r="15" fill="#d3dae4" stroke="#2a7fb8" stroke-width="1.5"/>
+            <text x="384" y="226" text-anchor="middle" fill="#4d5a6c" font-size="9" font-weight="600">VÁCUO / FILTRADO</text>
+            <rect x="42" y="242" width="95" height="46" rx="6" fill="#e6ebf2" stroke="#7d8a9b" stroke-width="1.5"/>
+            <rect x="54" y="252" width="12" height="24" rx="2" fill="#c27c1e" opacity="0.8"/>
+            <rect x="74" y="252" width="12" height="24" rx="2" fill="#c27c1e" opacity="0.8"/>
+            <rect x="94" y="252" width="12" height="24" rx="2" fill="#c27c1e" opacity="0.8"/>
+            <text x="89" y="303" text-anchor="middle" fill="#4d5a6c" font-size="9" font-weight="600">MANIFOLD PNEUM.</text>
+            <rect x="165" y="24" width="115" height="34" rx="6" fill="#e6ebf2" stroke="#7d8a9b" stroke-width="1.5"/>
+            <text x="222" y="44" text-anchor="middle" fill="#3a4657" font-size="9" font-weight="600">DOSAGEM / TUBULAÇÃO</text>
             <g id="svg-hotspots"></g>
           </svg>
         </div>
@@ -185,43 +216,43 @@
 
       <!-- Busca + lista -->
       <div class="lg:col-span-7 space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-lg">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3 shadow-lg">
           <div class="relative">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="search" id="search-input" oninput="applyFilters()" placeholder="Buscar AM, peça, modelo, part number…" autocomplete="off"
-              class="w-full pl-11 pr-10 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition" />
-            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" aria-label="Limpar busca">
+              class="w-full pl-11 pr-10 py-3 rounded-md bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition" />
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100 p-1" aria-label="Limpar busca">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
 
           <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
             <button onclick="setDisciplineFilter('ALL')" data-disc="ALL" class="disc-btn">Todas</button>
-            <button onclick="setDisciplineFilter('Elétrica')" data-disc="Elétrica" class="disc-btn">⚡ Elétrica</button>
-            <button onclick="setDisciplineFilter('Mecânica')" data-disc="Mecânica" class="disc-btn">⚙️ Mecânica</button>
-            <button onclick="setDisciplineFilter('Instrumentação')" data-disc="Instrumentação" class="disc-btn">📡 Instrumentação</button>
-            <button onclick="setDisciplineFilter('Lubrificação')" data-disc="Lubrificação" class="disc-btn">💧 Lubrificação</button>
+            <button onclick="setDisciplineFilter('Elétrica')" data-disc="Elétrica" class="disc-btn">Elétrica</button>
+            <button onclick="setDisciplineFilter('Mecânica')" data-disc="Mecânica" class="disc-btn">Mecânica</button>
+            <button onclick="setDisciplineFilter('Instrumentação')" data-disc="Instrumentação" class="disc-btn">Instrumentação</button>
+            <button onclick="setDisciplineFilter('Lubrificação')" data-disc="Lubrificação" class="disc-btn">Lubrificação</button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 border-t border-slate-800/80">
             <div>
               <label class="block text-[11px] font-medium text-slate-400 mb-1">Ativo / Filtro</label>
-              <select id="filter-asset" onchange="applyFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
+              <select id="filter-asset" onchange="applyFilters()" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
                 <option value="ALL">Todos os equipamentos</option>
               </select>
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-400 mb-1">Status da placa</label>
-              <select id="filter-plate" onchange="applyFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
+              <select id="filter-plate" onchange="applyFilters()" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
                 <option value="ALL">Todos os status</option>
-                <option value="Apagada / Ilegível">⚠️ Apagada / Ilegível</option>
-                <option value="Sem Placa">🚫 Sem Placa</option>
-                <option value="Legível">✅ Legível</option>
+                <option value="Apagada / Ilegível">Apagada / Ilegível</option>
+                <option value="Sem Placa">Sem Placa</option>
+                <option value="Legível">Legível</option>
               </select>
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-400 mb-1">Ordenar por</label>
-              <select id="sort-by" onchange="applyFilters()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
+              <select id="sort-by" onchange="applyFilters()" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-200 focus:outline-none focus:border-amber-500">
                 <option value="recent">Mais recentes</option>
                 <option value="name">Descrição (A–Z)</option>
                 <option value="am">Código AM</option>
@@ -240,17 +271,17 @@
         </div>
 
         <div id="items-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        <button id="show-more-btn" onclick="showMore()" class="hidden w-full py-3 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-800 cursor-pointer"></button>
+        <button id="show-more-btn" onclick="showMore()" class="hidden w-full py-3 rounded-md text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-800 cursor-pointer"></button>
 
-        <div id="empty-state" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center">
-          <div class="w-14 h-14 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+        <div id="empty-state" class="hidden bg-slate-900 border border-slate-800 rounded-lg p-10 text-center">
+          <div class="w-14 h-14 rounded-lg bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </div>
-          <h3 class="text-base font-bold text-white">Nenhum componente encontrado</h3>
+          <h3 class="text-base font-bold text-slate-100">Nenhum componente encontrado</h3>
           <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1">Limpe os filtros ou cadastre este componente agora para salvar o Código AM.</p>
           <div class="mt-4 flex justify-center gap-2 flex-wrap">
-            <button onclick="clearAllFilters()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Limpar filtros</button>
-            <button onclick="openItemModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">+ Cadastrar novo item</button>
+            <button onclick="clearAllFilters()" class="px-4 py-2 rounded-md text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Limpar filtros</button>
+            <button onclick="openItemModal()" class="px-4 py-2 rounded-md text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">+ Cadastrar novo item</button>
           </div>
         </div>
       </div>
@@ -259,10 +290,10 @@
 
   <!-- MODAL: Cadastro / Edição -->
   <div id="item-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target === this) closeItemModal()">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto animate-fadeIn">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden my-auto animate-fadeIn">
       <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900">
-        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-white">Cadastrar Componente Mapeado</h3>
-        <button onclick="closeItemModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar">
+        <h3 id="modal-title" class="text-base sm:text-lg font-bold text-slate-100">Cadastrar Componente Mapeado</h3>
+        <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer" aria-label="Fechar">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -273,16 +304,16 @@
           <div>
             <label class="block text-xs font-bold text-amber-400 uppercase tracking-wider mb-1">Código AM (SAP) *</label>
             <input type="text" id="item-am" required placeholder="Ex: AM0858354 ou A confirmar" inputmode="text" autocomplete="off" oninput="checkAMHint()"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/50 font-mono font-bold text-amber-300 placeholder-slate-600 focus:outline-none focus:border-amber-400" />
+              class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-amber-500/50 font-mono font-bold text-amber-300 placeholder-slate-600 focus:outline-none focus:border-amber-400" />
             <p id="am-hint" class="hidden text-[11px] text-amber-300 mt-1"></p>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Disciplina *</label>
-            <select id="item-discipline" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500">
-              <option value="Elétrica">⚡ Elétrica</option>
-              <option value="Mecânica">⚙️ Mecânica</option>
-              <option value="Instrumentação">📡 Instrumentação</option>
-              <option value="Lubrificação">💧 Lubrificação</option>
+            <select id="item-discipline" required class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-500">
+              <option value="Elétrica">Elétrica</option>
+              <option value="Mecânica">Mecânica</option>
+              <option value="Instrumentação">Instrumentação</option>
+              <option value="Lubrificação">Lubrificação</option>
             </select>
           </div>
         </div>
@@ -290,19 +321,19 @@
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Descrição Técnica do Componente *</label>
           <input type="text" id="item-name" required placeholder="Ex: Válvula Solenoide 5/2 Vias 24VCC 1/4 NPT"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Ativo / Filtro *</label>
             <input type="text" id="item-asset" list="asset-suggestions" required placeholder="Ex: Filtro Cerâmico 01"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500" />
             <datalist id="asset-suggestions"></datalist>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Subconjunto / Local no Mapa *</label>
-            <select id="item-zone" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500"></select>
+            <select id="item-zone" required class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-500"></select>
           </div>
         </div>
 
@@ -310,30 +341,30 @@
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Fabricante / Modelo / Part Number</label>
             <input type="text" id="item-model" placeholder="Ex: Festo VUVG-L14-M52-AT-G18-1R8L"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Situação da Placa na Área</label>
-            <select id="item-plate" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500">
-              <option value="Apagada / Ilegível">⚠️ Apagada / Ilegível (Corroída)</option>
-              <option value="Sem Placa">🚫 Sem Placa</option>
-              <option value="Legível">✅ Legível</option>
+            <select id="item-plate" class="w-full px-3.5 py-2.5 rounded-md bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-500">
+              <option value="Apagada / Ilegível">Apagada / Ilegível (Corroída)</option>
+              <option value="Sem Placa">Sem Placa</option>
+              <option value="Legível">Legível</option>
             </select>
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Foto de Referência na Área (Opcional)</label>
-          <div class="flex items-center gap-4 p-3 rounded-xl bg-slate-950 border border-dashed border-slate-700">
-            <div id="photo-preview-box" class="w-20 h-20 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 text-slate-500"></div>
+          <div class="flex items-center gap-4 p-3 rounded-md bg-slate-950 border border-dashed border-slate-700">
+            <div id="photo-preview-box" class="w-20 h-20 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden shrink-0 text-slate-500"></div>
             <div class="flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 cursor-pointer transition">
-                  📷 Tirar Foto
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Tirar foto
                   <input type="file" id="item-photo-camera" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
                 </label>
                 <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 cursor-pointer transition">
-                  🖼️ Galeria
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Galeria
                   <input type="file" id="item-photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
                 </label>
                 <button type="button" id="remove-photo-btn" onclick="clearPhoto()" class="hidden text-xs text-rose-400 hover:text-rose-300 px-2 py-1">Remover foto</button>
@@ -341,9 +372,9 @@
               <p class="text-[11px] text-slate-500">A imagem é reduzida automaticamente (máx. 640 px).</p>
             </div>
           </div>
-          <div id="ai-box" class="hidden mt-2 p-3 rounded-xl bg-sky-500/5 border border-sky-500/30 space-y-2">
+          <div id="ai-box" class="hidden mt-2 p-3 rounded-md bg-sky-500/5 border border-sky-500/30 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="ai-read-btn" onclick="readPhoto()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer disabled:opacity-50">✨ Ler foto e preencher</button>
+              <button type="button" id="ai-read-btn" onclick="readPhoto()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer disabled:opacity-50"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2 M17 3h2a2 2 0 0 1 2 2v2 M21 17v2a2 2 0 0 1-2 2h-2 M7 21H5a2 2 0 0 1-2-2v-2 M7 9h10 M7 13h10 M7 17h6"/></svg> Ler foto e preencher</button>
               <button type="button" id="ai-undo-btn" onclick="undoRead()" class="hidden px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">Desfazer</button>
             </div>
             <p id="ai-status" class="text-[11px] text-slate-400">Lê a placa e preenche os campos vazios. Confira antes de salvar.</p>
@@ -353,12 +384,12 @@
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Observações de Campo / Aplicação</label>
           <textarea id="item-notes" rows="2" placeholder="Ex: Aplicado no retorno do carro raspador. Mesmo modelo dos filtros 01 ao 12."
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"></textarea>
+            class="w-full px-3.5 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500"></textarea>
         </div>
 
         <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
-          <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">Cancelar</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition cursor-pointer">Salvar no Mapeamento</button>
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-md text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-md text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">Salvar no Mapeamento</button>
         </div>
       </form>
     </div>
@@ -366,25 +397,25 @@
 
   <!-- MODAL: Detalhes -->
   <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeDetailModal()">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl my-auto animate-fadeIn">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg max-w-lg w-full overflow-hidden shadow-2xl my-auto animate-fadeIn">
       <div id="detail-modal-content"></div>
     </div>
   </div>
 
   <!-- MODAL: Exportar -->
   <div id="export-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target === this) closeModal('export-modal')">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-fadeIn">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg max-w-md w-full p-5 shadow-2xl space-y-4 animate-fadeIn">
       <div class="flex items-center justify-between">
-        <h4 class="text-base font-bold text-white">Planilha para o PCM</h4>
-        <button onclick="closeModal('export-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar">✕</button>
+        <h4 class="text-base font-bold text-slate-100">Planilha para o PCM</h4>
+        <button onclick="closeModal('export-modal')" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
       </div>
       <label class="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer">
         <input type="checkbox" id="export-filtered" class="mt-1 w-4 h-4 accent-amber-500" />
         <span>Somente os itens filtrados na tela (<b id="export-filtered-count">0</b>)<br><span class="text-xs text-slate-500">Desmarcado: exporta todos (<span id="export-all-count">0</span>)</span></span>
       </label>
       <div class="grid gap-2">
-        <button onclick="copyTableTSV()" class="w-full px-4 py-3 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">📋 Copiar tabela (colar direto no Excel)</button>
-        <button onclick="exportCSV()" class="w-full px-4 py-3 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 cursor-pointer">⬇️ Baixar arquivo CSV</button>
+        <button onclick="copyTableTSV()" class="w-full px-4 py-3 rounded-md text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">Copiar tabela (colar direto no Excel)</button>
+        <button onclick="exportCSV()" class="w-full px-4 py-3 rounded-md text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 cursor-pointer">Baixar arquivo CSV</button>
       </div>
       <p class="text-[11px] text-slate-500">Se o download não abrir (alguns visualizadores bloqueiam), use "Copiar tabela" e cole no Excel ou no e-mail.</p>
     </div>
@@ -392,32 +423,32 @@
 
   <!-- MODAL: Firebase -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeModal('settings-modal')">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 my-auto animate-fadeIn">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg max-w-lg w-full p-5 shadow-2xl space-y-4 my-auto animate-fadeIn">
       <div class="flex items-center justify-between">
-        <h4 class="text-base font-bold text-white">☁️ Sincronização com a equipe (Firebase)</h4>
-        <button onclick="closeModal('settings-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar">✕</button>
+        <h4 class="text-base font-bold text-slate-100">Sincronização com a equipe (Firebase)</h4>
+        <button onclick="closeModal('settings-modal')" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
       </div>
       <p id="settings-status" class="text-sm text-slate-300"></p>
       <div id="settings-connect">
         <label class="block text-xs font-semibold text-slate-300 mb-1">Cole aqui o <span class="font-mono">firebaseConfig</span> do seu projeto</label>
         <textarea id="fb-config-input" rows="6" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  authDomain: &quot;...&quot;,&#10;  projectId: &quot;...&quot;,&#10;  ...&#10;};"
-          class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 font-mono text-white placeholder-slate-600 focus:outline-none focus:border-amber-500"></textarea>
+          class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-amber-500"></textarea>
         <p class="text-[11px] text-slate-500 mt-1">Console do Firebase → Configurações do projeto → Seus apps → Web. Ative também Authentication → Anônimo e o Firestore.</p>
-        <button onclick="connectFromSettings()" class="mt-3 w-full px-4 py-3 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">Conectar</button>
+        <button onclick="connectFromSettings()" class="mt-3 w-full px-4 py-3 rounded-md text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">Conectar</button>
       </div>
-      <button id="settings-disconnect" onclick="disconnectCloud()" class="hidden w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-rose-400 border border-slate-700 cursor-pointer">Desconectar deste aparelho</button>
+      <button id="settings-disconnect" onclick="disconnectCloud()" class="hidden w-full px-4 py-2.5 rounded-md text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-rose-400 border border-slate-700 cursor-pointer">Desconectar deste aparelho</button>
     </div>
   </div>
 
   <!-- MODAL: Importar planilha -->
   <div id="sheet-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="if(event.target === this) closeModal('sheet-modal')">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl shadow-2xl my-auto animate-fadeIn">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg w-full max-w-2xl shadow-2xl my-auto animate-fadeIn">
       <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
         <div>
-          <h4 class="text-base font-bold text-white">📥 Importar planilha</h4>
+          <h4 class="text-base font-bold text-slate-100">Importar planilha</h4>
           <p id="sheet-info" class="text-xs text-slate-400"></p>
         </div>
-        <button onclick="closeModal('sheet-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar">✕</button>
+        <button onclick="closeModal('sheet-modal')" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
       </div>
       <div class="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
         <div>
@@ -430,14 +461,14 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Ativo / Filtro</label>
-              <input id="sheet-def-asset" list="asset-suggestions" value="Filtros Cerâmicos 01 a 14 (Padrão)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500" />
+              <input id="sheet-def-asset" list="asset-suggestions" value="Filtros Cerâmicos 01 a 14 (Padrão)" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Situação da placa</label>
-              <select id="sheet-def-plate" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500">
-                <option value="Legível">✅ Legível / não verificada</option>
-                <option value="Apagada / Ilegível">⚠️ Apagada / Ilegível</option>
-                <option value="Sem Placa">🚫 Sem Placa</option>
+              <select id="sheet-def-plate" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-500">
+                <option value="Legível">Legível / não verificada</option>
+                <option value="Apagada / Ilegível">Apagada / Ilegível</option>
+                <option value="Sem Placa">Sem Placa</option>
               </select>
             </div>
           </div>
@@ -446,7 +477,7 @@
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Importar só linhas que contêm (opcional)</label>
           <input id="sheet-filter" placeholder="Ex: OUTOTEC  (vários: OUTOTEC, LAROX)" oninput="renderSheetPreview()" autocomplete="off"
-            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-600 focus:outline-none focus:border-amber-500" />
+            class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-amber-500" />
           <p class="text-[11px] text-slate-500 mt-1">Procura em todas as colunas da linha (descrição, classificação…). Separe palavras por vírgula: entra a linha que tiver qualquer uma.</p>
         </div>
         <label class="flex items-start gap-2.5 text-sm text-slate-300 cursor-pointer">
@@ -460,18 +491,18 @@
         </div>
       </div>
       <div class="px-5 py-4 border-t border-slate-800 flex justify-end gap-3">
-        <button onclick="closeModal('sheet-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
-        <button id="sheet-go" onclick="runSheetImport()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer disabled:opacity-40">Importar</button>
+        <button onclick="closeModal('sheet-modal')" class="px-4 py-2.5 rounded-md text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
+        <button id="sheet-go" onclick="runSheetImport()" class="px-5 py-2.5 rounded-md text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer disabled:opacity-40">Importar</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: Desfazer importação -->
   <div id="batch-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeModal('batch-modal')">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto animate-fadeIn">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg max-w-md w-full p-5 shadow-2xl space-y-4 my-auto animate-fadeIn">
       <div class="flex items-center justify-between">
-        <h4 class="text-base font-bold text-white">🧹 Desfazer uma importação</h4>
-        <button onclick="closeModal('batch-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar">✕</button>
+        <h4 class="text-base font-bold text-slate-100">Desfazer uma importação</h4>
+        <button onclick="closeModal('batch-modal')" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer" aria-label="Fechar"><svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
       </div>
       <p class="text-xs text-slate-400">Remove de uma vez todos os itens que entraram numa importação de planilha. Itens cadastrados à mão não são afetados.</p>
       <div id="batch-list" class="space-y-2"></div>
@@ -481,14 +512,14 @@
 
   <!-- MODAL: Confirmação -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[55] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-fadeIn">
+    <div class="bg-slate-900 border border-slate-700 rounded-lg max-w-sm w-full p-5 shadow-2xl space-y-4 animate-fadeIn">
       <div>
-        <h4 id="confirm-title" class="text-base font-bold text-white">Confirmar</h4>
+        <h4 id="confirm-title" class="text-base font-bold text-slate-100">Confirmar</h4>
         <p id="confirm-message" class="text-sm text-slate-400 mt-1"></p>
       </div>
       <div class="flex justify-end gap-2.5 pt-2">
-        <button onclick="closeModal('confirm-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
-        <button id="confirm-yes-btn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Confirmar</button>
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2.5 rounded-md text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">Cancelar</button>
+        <button id="confirm-yes-btn" class="px-4 py-2.5 rounded-md text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Confirmar</button>
       </div>
     </div>
   </div>
@@ -524,11 +555,11 @@
     const FB_KEY = 'mapa_am_firebase_cfg_v1';
 
     const MAP_ZONES = [
-      { id: 'Cabeçote / Acionamento', short: 'Cabeçote', x: 79, y: 145, color: '#38bdf8' },
-      { id: 'Manifold Pneumático', short: 'Manifold', x: 89, y: 265, color: '#f59e0b' },
-      { id: 'Sistema de Vácuo / Filtrado', short: 'Vácuo / Filtrado', x: 384, y: 262, color: '#10b981' },
-      { id: 'Dosagem / Tubulação', short: 'Dosagem / Tub.', x: 222, y: 41, color: '#a855f7' },
-      { id: 'Painel / Caixa de Bornes', short: 'Painel / Bornes', x: 372, y: 94, color: '#f43f5e' }
+      { id: 'Cabeçote / Acionamento', short: 'Cabeçote', x: 79, y: 145, color: '#2a7fb8' },
+      { id: 'Manifold Pneumático', short: 'Manifold', x: 89, y: 265, color: '#c27c1e' },
+      { id: 'Sistema de Vácuo / Filtrado', short: 'Vácuo / Filtrado', x: 384, y: 262, color: '#24876a' },
+      { id: 'Dosagem / Tubulação', short: 'Dosagem / Tub.', x: 222, y: 41, color: '#7a5aa8' },
+      { id: 'Painel / Caixa de Bornes', short: 'Painel / Bornes', x: 372, y: 94, color: '#b0475a' }
     ];
     const BASE_ASSETS = ['Filtros Cerâmicos 01 a 14 (Padrão)', ...Array.from({ length: 14 }, (_, i) => `Filtro Cerâmico ${String(i + 1).padStart(2, '0')}`), 'Sistema de Vácuo Central', 'Sistema de Dosagem de Ácido'];
 
@@ -816,7 +847,7 @@
       document.getElementById('kpi-am-hint').textContent = onlyPending ? 'mostrando só pendentes' : (pend ? 'toque p/ ver pendentes' : 'prontos p/ requisição');
       document.getElementById('kpi-am-card').classList.toggle('border-amber-500', onlyPending);
 
-      const defs = [['Elétrica', 'Elé', 'text-amber-400'], ['Mecânica', 'Mec', 'text-sky-400'], ['Instrumentação', 'Ins', 'text-purple-400'], ['Lubrificação', 'Lub', 'text-emerald-400']];
+      const defs = [['Elétrica', 'Elé', 'text-orange-400'], ['Mecânica', 'Mec', 'text-sky-400'], ['Instrumentação', 'Ins', 'text-purple-400'], ['Lubrificação', 'Lub', 'text-emerald-400']];
       document.getElementById('kpi-disciplinas').innerHTML = defs.map(([d, s, c]) => `
         <button onclick="setDisciplineFilter('${d}')" class="bg-slate-950/80 border border-slate-800 hover:border-slate-600 rounded-lg py-1 cursor-pointer">
           <span class="block text-xs font-bold ${c}">${items.filter(i => i.discipline === d).length}</span>
@@ -846,7 +877,7 @@
           const pulse = document.createElementNS(NS, 'circle');
           pulse.setAttribute('cx', zone.x); pulse.setAttribute('cy', zone.y);
           pulse.setAttribute('r', isSelected ? '20' : '15');
-          pulse.setAttribute('fill', isSelected ? '#f59e0b' : zone.color);
+          pulse.setAttribute('fill', isSelected ? '#1f5fbf' : zone.color);
           pulse.setAttribute('opacity', isSelected ? '0.45' : '0.25');
           if (isSelected) pulse.setAttribute('class', 'hotspot-pulse');
           g.appendChild(pulse);
@@ -854,7 +885,7 @@
         const circle = document.createElementNS(NS, 'circle');
         circle.setAttribute('cx', zone.x); circle.setAttribute('cy', zone.y);
         circle.setAttribute('r', isSelected ? '15' : '13');
-        circle.setAttribute('fill', isSelected ? '#f59e0b' : '#0f172a');
+        circle.setAttribute('fill', isSelected ? '#1f5fbf' : '#ffffff');
         circle.setAttribute('stroke', isSelected ? '#ffffff' : zone.color);
         circle.setAttribute('stroke-width', isSelected ? '2.5' : '2');
         g.appendChild(circle);
@@ -862,7 +893,7 @@
         const text = document.createElementNS(NS, 'text');
         text.setAttribute('x', zone.x); text.setAttribute('y', zone.y + 4);
         text.setAttribute('text-anchor', 'middle');
-        text.setAttribute('fill', isSelected ? '#090d16' : '#ffffff');
+        text.setAttribute('fill', isSelected ? '#ffffff' : '#17202c');
         text.setAttribute('font-size', '11'); text.setAttribute('font-weight', '800');
         text.setAttribute('pointer-events', 'none');
         text.textContent = count;
@@ -877,8 +908,8 @@
         const active = selectedZone === zone.id;
         return `
           <button onclick="selectZoneIdx(${idx})"
-            class="px-2.5 py-1.5 rounded-xl text-xs font-medium border transition flex items-center gap-1.5 cursor-pointer ${active ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold shadow-md shadow-amber-500/20' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'}">
-            <span class="w-2 h-2 rounded-full" style="background-color:${active ? '#090d16' : zone.color}"></span>
+            class="px-2.5 py-1.5 rounded-md text-xs font-medium border transition flex items-center gap-1.5 cursor-pointer ${active ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold' : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-600'}">
+            <span class="w-2 h-2 rounded-full" style="background-color:${active ? '#ffffff' : zone.color}"></span>
             <span>${escapeHtml(zone.short)}</span>
             <span class="px-1.5 rounded-md text-[10px] ${active ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-slate-400'}">${count}</span>
           </button>`;
@@ -985,9 +1016,9 @@
       })[disc] || 'bg-slate-800 text-slate-300 border-slate-700';
     }
     function getPlateBadge(status) {
-      if (status === 'Apagada / Ilegível') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">⚠️ Placa Apagada</span>`;
-      if (status === 'Sem Placa') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">🚫 Sem Placa</span>`;
-      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">✅ Legível</span>`;
+      if (status === 'Apagada / Ilegível') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-orange-500/10 text-orange-400 border border-orange-500/30">Placa apagada</span>`;
+      if (status === 'Sem Placa') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/25">Sem placa</span>`;
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">Legível</span>`;
     }
 
     const ICON = {
@@ -1017,7 +1048,7 @@
         const photo = safePhoto(item.photo);
         const pend = isPending(item);
         return `
-          <article class="bg-slate-900 border ${pend ? 'border-amber-500/40' : 'border-slate-800'} hover:border-slate-600 rounded-2xl overflow-hidden flex flex-col justify-between transition shadow-md">
+          <article class="bg-slate-900 border ${pend ? 'border-amber-500/40' : 'border-slate-800'} hover:border-slate-600 rounded-lg overflow-hidden flex flex-col justify-between transition shadow-md">
             <div>
               <div class="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
                 <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${getDisciplineBadge(item.discipline)}">${escapeHtml(item.discipline)}</span>
@@ -1029,16 +1060,16 @@
                 </div>
               </div>
               <div class="px-4 py-1 flex gap-3 items-start">
-                ${photo ? `<img src="${photo}" alt="" data-act="view" data-id="${id}" class="w-16 h-16 rounded-xl object-cover border border-slate-700 shrink-0 cursor-pointer hover:opacity-90 transition" />` : ''}
+                ${photo ? `<img src="${photo}" alt="" data-act="view" data-id="${id}" class="w-16 h-16 rounded-md object-cover border border-slate-700 shrink-0 cursor-pointer hover:opacity-90 transition" />` : ''}
                 <div class="min-w-0 flex-1">
-                  <h3 data-act="view" data-id="${id}" class="text-sm font-bold text-white leading-snug line-clamp-2 cursor-pointer hover:text-amber-400 transition">${escapeHtml(item.name)}</h3>
+                  <h3 data-act="view" data-id="${id}" class="text-sm font-bold text-slate-100 leading-snug line-clamp-2 cursor-pointer hover:text-amber-400 transition">${escapeHtml(item.name)}</h3>
                   <p class="text-xs text-slate-400 mt-1 truncate"><span class="text-slate-500">Modelo/PN:</span> <span class="text-slate-200 font-medium">${escapeHtml(item.model || 'Não informado')}</span></p>
                 </div>
               </div>
               <div class="px-4 pt-2.5 pb-3 space-y-1.5">
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-medium truncate max-w-full">🏭 ${escapeHtml(item.asset)}</span>
-                  <span class="px-2 py-0.5 rounded-md bg-slate-800/70 text-sky-300 font-medium">📍 ${escapeHtml(item.zone)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-medium truncate max-w-full">${escapeHtml(item.asset)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-800/70 text-sky-300 font-medium">${escapeHtml(item.zone)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                   ${getPlateBadge(item.plateStatus)}
@@ -1052,7 +1083,7 @@
                 <span class="font-mono text-sm font-extrabold ${pend ? 'text-amber-300 italic' : 'text-amber-400'} tracking-wide break-all">${escapeHtml(item.amCode || '—')}</span>
               </div>
               <button data-act="copy" data-id="${id}" ${pend ? 'disabled' : ''}
-                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 border border-slate-700 hover:border-amber-400 transition cursor-pointer active:scale-95 disabled:opacity-40 disabled:pointer-events-none shrink-0">
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-bold bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 border border-slate-700 hover:border-amber-400 transition cursor-pointer disabled:opacity-40 disabled:pointer-events-none shrink-0">
                 ${svgIcon('copy', 'w-3.5 h-3.5')} Copiar AM
               </button>
             </div>
@@ -1376,32 +1407,32 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
                 <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold border ${getDisciplineBadge(item.discipline)}">${escapeHtml(item.discipline)}</span>
                 ${getPlateBadge(item.plateStatus)}
               </div>
-              <h3 class="text-lg font-extrabold text-white leading-snug">${escapeHtml(item.name)}</h3>
+              <h3 class="text-lg font-extrabold text-slate-100 leading-snug">${escapeHtml(item.name)}</h3>
             </div>
-            <button onclick="closeDetailModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800 cursor-pointer shrink-0" aria-label="Fechar">
+            <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg bg-slate-800 cursor-pointer shrink-0" aria-label="Fechar">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
           </div>
-          <div class="p-3.5 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center justify-between gap-3">
+          <div class="p-3.5 rounded-md bg-slate-950 border border-amber-500/30 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-bold">Código AM do SAP</span>
               <span class="font-mono text-xl font-extrabold text-amber-400 break-all">${escapeHtml(item.amCode || '—')}</span>
             </div>
-            <button onclick="copyAMById('${id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer shrink-0">Copiar AM</button>
+            <button onclick="copyAMById('${id}')" class="px-3.5 py-2 rounded-md text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer shrink-0">Copiar AM</button>
           </div>
           <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800"><span class="block text-slate-500 mb-0.5">Ativo / Filtro</span><span class="font-semibold text-slate-200">${escapeHtml(item.asset)}</span></div>
-            <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800"><span class="block text-slate-500 mb-0.5">Subconjunto</span><span class="font-semibold text-sky-300">${escapeHtml(item.zone)}</span></div>
-            <div class="col-span-2 p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2">
+            <div class="p-3 rounded-md bg-slate-950/60 border border-slate-800"><span class="block text-slate-500 mb-0.5">Ativo / Filtro</span><span class="font-semibold text-slate-200">${escapeHtml(item.asset)}</span></div>
+            <div class="p-3 rounded-md bg-slate-950/60 border border-slate-800"><span class="block text-slate-500 mb-0.5">Subconjunto</span><span class="font-semibold text-sky-300">${escapeHtml(item.zone)}</span></div>
+            <div class="col-span-2 p-3 rounded-md bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-2">
               <div class="min-w-0"><span class="block text-slate-500 mb-0.5">Fabricante / Modelo / Part Number</span><span class="font-mono font-semibold text-slate-200 break-all">${escapeHtml(item.model || 'Não informado')}</span></div>
               ${item.model ? `<button onclick="copyModelById('${id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer shrink-0">Copiar</button>` : ''}
             </div>
           </div>
-          ${item.notes ? `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-xs text-slate-300 whitespace-pre-line"><span class="block text-[11px] font-bold text-slate-400 mb-1">Observações de Campo:</span>${escapeHtml(item.notes)}</div>` : ''}
+          ${item.notes ? `<div class="p-3 rounded-md bg-slate-800/40 border border-slate-800 text-xs text-slate-300 whitespace-pre-line"><span class="block text-[11px] font-bold text-slate-400 mb-1">Observações de Campo:</span>${escapeHtml(item.notes)}</div>` : ''}
           ${item.updatedAt ? `<p class="text-[11px] text-slate-500">Última atualização: ${fmtDate(item.updatedAt)}</p>` : ''}
           <div class="flex justify-end gap-2 pt-1 flex-wrap">
-            <button onclick="closeDetailModal(); openItemModal('${id}', true)" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 transition cursor-pointer">Duplicar p/ outro filtro</button>
-            <button onclick="closeDetailModal(); openItemModal('${id}')" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-400 transition cursor-pointer">Editar</button>
+            <button onclick="closeDetailModal(); openItemModal('${id}', true)" class="px-4 py-2.5 rounded-md text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 transition cursor-pointer">Duplicar p/ outro filtro</button>
+            <button onclick="closeDetailModal(); openItemModal('${id}')" class="px-4 py-2.5 rounded-md text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-400 transition cursor-pointer">Editar</button>
           </div>
         </div>`;
       document.getElementById('detail-modal').classList.remove('hidden');
@@ -1421,8 +1452,8 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
       const yes = document.getElementById('confirm-yes-btn');
       yes.textContent = yesLabel;
       yes.className = tone === 'amber'
-        ? 'px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer'
-        : 'px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer';
+        ? 'px-4 py-2.5 rounded-md text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer'
+        : 'px-4 py-2.5 rounded-md text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer';
       yes.onclick = () => { closeModal('confirm-modal'); onYes(); };
       document.getElementById('confirm-modal').classList.remove('hidden');
     }
@@ -1588,7 +1619,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
         if (idx >= 0) used.add(idx);
         const opts = ['<option value="-1">— não usar —</option>', ...sheetHeaders.map((h, i) => `<option value="${i}" ${i === idx ? 'selected' : ''}>${escapeHtml(h)}</option>`)].join('');
         return `<div><label class="block text-xs font-semibold ${f.label.includes('*') ? 'text-amber-300' : 'text-slate-300'} mb-1">${f.label}</label>
-          <select data-map="${f.key}" onchange="renderSheetPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500">${opts}</select></div>`;
+          <select data-map="${f.key}" onchange="renderSheetPreview()" class="w-full px-3 py-2 rounded-md bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-amber-500">${opts}</select></div>`;
       }).join('');
       document.getElementById('sheet-def-asset').oninput = renderSheetPreview;
       document.getElementById('sheet-def-plate').onchange = renderSheetPreview;
@@ -1674,7 +1705,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
         ? 'Escolha as colunas de Código AM e Descrição.'
         : `${out.length} prontos para importar${extra ? ' · ' + extra : ''}`;
       document.getElementById('sheet-preview').innerHTML = out.slice(0, 6).map(i => `
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+        <div class="p-2.5 rounded-md bg-slate-950 border border-slate-800 text-xs">
           <div class="flex justify-between gap-2"><span class="font-mono font-bold text-amber-400">${escapeHtml(i.amCode)}</span><span class="text-slate-500">${escapeHtml(i.discipline)} · ${escapeHtml(i.zone)}</span></div>
           <div class="text-slate-200 truncate">${escapeHtml(i.name)}</div>
           ${i.model ? `<div class="text-slate-500 truncate">${escapeHtml(i.model)}</div>` : ''}
@@ -1720,8 +1751,8 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
       document.getElementById('batch-list').innerHTML = list.length ? list.map(([ts, ids]) => {
         const d = new Date(+ts);
         const when = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} às ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        return `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
-          <div><p class="text-sm font-semibold text-white">${ids.length} itens</p><p class="text-xs text-slate-400">importados em ${when}</p></div>
+        return `<div class="p-3 rounded-md bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+          <div><p class="text-sm font-semibold text-slate-100">${ids.length} itens</p><p class="text-xs text-slate-400">importados em ${when}</p></div>
           <button onclick="confirmRemoveBatch('${ts}')" class="px-3 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer shrink-0">Remover todos</button>
         </div>`;
       }).join('') : '<p class="text-sm text-slate-300">Nenhuma importação de planilha encontrada.</p>';
@@ -1771,7 +1802,7 @@ Não invente part numbers: se não tiver certeza de um caractere, deixe o modelo
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       const colors = { success: 'bg-emerald-600 border-emerald-400', error: 'bg-rose-600 border-rose-400', info: 'bg-slate-800 border-slate-600' };
-      toast.className = `px-4 py-3 rounded-xl border shadow-2xl text-sm font-semibold text-white pointer-events-auto transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.className = `px-4 py-3 rounded-md border shadow-2xl text-sm font-semibold text-white pointer-events-auto transition-all duration-300 ${colors[type] || colors.info}`;
       toast.textContent = message;
       container.appendChild(toast);
       setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(8px)'; setTimeout(() => toast.remove(), 300); }, type === 'error' ? 4500 : 3000);
